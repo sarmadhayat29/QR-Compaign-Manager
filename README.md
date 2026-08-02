@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pulse — QR Campaign Manager
 
-## Getting Started
+Agency-first platform for managing, monitoring, and reporting on QR campaigns.
+**Not another QR generator.**
 
-First, run the development server:
+## Stack ($0 / open source)
+
+- Next.js (App Router) + TypeScript
+- Tailwind CSS + shadcn/ui
+- Supabase (Auth + Postgres free tier)
+- TanStack Query, Zod, React Hook Form, Recharts, pdf-lib
+- Rule-based insights (LLM-ready interface — no paid AI)
+
+## Phases shipped
+
+1. Foundation — auth, schema, design system, dashboard shell  
+2. Clients, campaigns, QR download, redirects + UTM, team invites  
+3. Analytics charts, campaign overview, health monitoring  
+4. Reports, PDF, private share links, summary caps  
+5. Security headers, rate limits, tests, CI, deployment docs  
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
+# Fill Supabase URL, anon key, service role key
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Run **all** SQL files in `supabase/migrations/` (001 → 006) in the Supabase SQL Editor.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm install
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Production checklist: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)  
+Security: [docs/SECURITY.md](docs/SECURITY.md)  
+Testing: [docs/TESTING.md](docs/TESTING.md)
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Local development |
+| `npm run build` / `start` | Production build & serve |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript |
+| `npm test` | Unit tests (Vitest) |
+| `npm run ci` | lint + typecheck + test + build |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Folder map
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+  app/               # routes (marketing, auth, app, APIs, share)
+  components/        # UI + layout
+  features/          # domain modules
+  lib/               # supabase, security, utils
+  types/
+supabase/migrations/
+docs/
+.github/workflows/
+```
 
-## Deploy on Vercel
+## Product principles
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Campaign management > QR generation  
+- Trust: printed redirects must not silently die  
+- Insights are rule-based in MVP; swap LLM later via `setInsightsProvider`  
+- Built for agencies paying **$29–59/mo** after launch  
