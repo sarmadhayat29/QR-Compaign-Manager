@@ -54,11 +54,6 @@ export function SignupForm() {
       return;
     }
 
-    if (!inviteToken && (!values.agencyName || values.agencyName.trim().length < 2)) {
-      setFormError("Enter your agency name.");
-      return;
-    }
-
     const supabase = createClient();
     const { data, error } = await supabase.auth.signUp({
       email: values.email,
@@ -66,7 +61,7 @@ export function SignupForm() {
       options: {
         data: {
           full_name: values.fullName,
-          agency_name: values.agencyName ?? null,
+          agency_name: values.agencyName?.trim() || null,
         },
       },
     });
@@ -88,6 +83,14 @@ export function SignupForm() {
       return;
     }
 
+    // Best-effort profile upsert (trigger also creates one)
+    await supabase.from("profiles").upsert({
+      user_id: data.user.id,
+      display_name: values.fullName,
+      email: values.email,
+      updated_at: new Date().toISOString(),
+    });
+
     if (inviteToken) {
       const result = await acceptInviteAction(inviteToken);
       if (!result.ok) {
@@ -99,20 +102,29 @@ export function SignupForm() {
       return;
     }
 
-    const baseSlug = slugify(values.agencyName!) || "agency";
+    const agencyName = values.agencyName?.trim();
+    if (!agencyName || agencyName.length < 2) {
+      router.push("/dashboard");
+      router.refresh();
+      return;
+    }
+
+    const baseSlug = slugify(agencyName) || "agency";
     const slug = `${baseSlug}-${data.user.id.slice(0, 6)}`;
 
     const { data: agency, error: agencyError } = await supabase
       .from("agencies")
-      .insert({ name: values.agencyName!.trim(), slug })
+      .insert({ name: agencyName, slug })
       .select("id")
       .single();
 
     if (agencyError || !agency) {
       setFormError(
         agencyError?.message ??
-          "Account created, but workspace setup failed. Sign in and retry onboarding.",
+          "Account created. Agency workspace setup failed — you can retry from Settings.",
       );
+      router.push("/dashboard");
+      router.refresh();
       return;
     }
 
@@ -138,7 +150,12 @@ export function SignupForm() {
         <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
           You’re joining an agency via invite. Create your account with the invited email.
         </p>
-      ) : null}
+      ) : (
+        <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          Create a free account to save QR codes. The public generator still
+          works without signing in.
+        </p>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor="fullName">Your name</Label>
@@ -150,21 +167,28 @@ export function SignupForm() {
 
       {!inviteToken ? (
         <div className="space-y-2">
-          <Label htmlFor="agencyName">Agency name</Label>
-          <Input id="agencyName" {...register("agencyName")} />
-          {errors.agencyName ? (
-            <p className="text-xs text-destructive">{errors.agencyName.message}</p>
-          ) : null}
+          <Label htmlFor="agencyName">
+            Agency name{" "}
+            <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <Input
+            id="agencyName"
+            placeholder="Leave blank for a personal library"
+            {...register("agencyName")}
+          />
+          <p className="text-xs text-muted-foreground">
+            Only needed for Campaign Manager (clients, dynamic QR, reports).
+          </p>
         </div>
       ) : null}
 
       <div className="space-y-2">
-        <Label htmlFor="email">Work email</Label>
+        <Label htmlFor="email">Email</Label>
         <Input
           id="email"
           type="email"
           autoComplete="email"
-          placeholder="you@agency.com"
+          placeholder="you@example.com"
           {...register("email")}
         />
         {errors.email ? (
@@ -196,7 +220,7 @@ export function SignupForm() {
           ? "Creating account…"
           : inviteToken
             ? "Join agency"
-            : "Create agency workspace"}
+            : "Create account"}
       </Button>
 
       <p className="text-center text-sm text-muted-foreground">

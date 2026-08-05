@@ -69,10 +69,10 @@ export function AppHeader({ email, agencyName }: AppHeaderProps) {
 
       <div className="hidden min-w-0 md:block">
         <p className="truncate text-sm font-medium">
-          {agencyName ?? "Your agency"}
+          {agencyName ?? "Personal library"}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          QR campaign operations
+          {agencyName ? "Agency workspace connected" : "Saved QR codes & account"}
         </p>
       </div>
 
@@ -96,6 +96,12 @@ export function AppHeader({ email, agencyName }: AppHeaderProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => router.push("/profile")}>
+              Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push("/my-qr")}>
+              My QR Codes
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push("/settings")}>
               Settings
             </DropdownMenuItem>

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  checkDestinationUrl,
   evaluateCampaignRules,
   mergeHealth,
   type HealthCheckResult,
@@ -52,6 +53,65 @@ describe("evaluateCampaignRules", () => {
       { scansThisWeek: 1, scansLastWeek: 1 },
     );
     expect(result?.message).toMatch(/expired/i);
+  });
+});
+
+describe("checkDestinationUrl SSRF guards", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("rejects private initial hosts without fetching", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await checkDestinationUrl("http://169.254.169.254/latest/meta-data");
+    expect(result.status).toBe("critical");
+    expect(result.message).toMatch(/private/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does not follow redirects into private/metadata hosts", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      status: 302,
+      headers: {
+        get: (name: string) =>
+          name.toLowerCase() === "location"
+            ? "http://169.254.169.254/latest/meta-data"
+            : null,
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await checkDestinationUrl("https://example.com/open-redirect");
+    expect(result.status).toBe("critical");
+    expect(result.message).toMatch(/private|local/i);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-validates relative redirect hops against the current origin", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: 301,
+        headers: {
+          get: (name: string) =>
+            name.toLowerCase() === "location" ? "/internal" : null,
+        },
+      })
+      .mockResolvedValueOnce({
+        status: 200,
+        headers: { get: () => null },
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await checkDestinationUrl("https://example.com/start");
+    expect(result.status).toBe("healthy");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
+      "https://example.com/internal",
+    );
   });
 });
 

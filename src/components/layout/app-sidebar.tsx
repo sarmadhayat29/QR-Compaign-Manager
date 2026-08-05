@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,23 +9,70 @@ import {
   QrCode,
   FileText,
   Settings,
-  Activity,
-  AlertTriangle,
+  Heart,
+  Clock3,
+  Download,
+  UserRound,
+  FolderHeart,
+  ChartColumn,
 } from "lucide-react";
 import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+const libraryNav = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/my-qr", label: "My QR Codes", icon: FolderHeart },
+  { href: "/favorites", label: "Favorites", icon: Heart },
+  { href: "/recent", label: "Recently Generated", icon: Clock3 },
+  { href: "/downloads", label: "Downloads", icon: Download },
+  { href: "/profile", label: "Profile", icon: UserRound },
+  { href: "/settings", label: "Settings", icon: Settings },
+] as const;
+
+const workspaceNav = [
   { href: "/clients", label: "Clients", icon: Users },
   { href: "/campaigns", label: "Campaigns", icon: QrCode },
+  { href: "/analytics", label: "Analytics", icon: ChartColumn },
   { href: "/reports", label: "Reports", icon: FileText },
-  { href: "/settings", label: "Settings", icon: Settings },
-];
+] as const;
 
 interface AppSidebarProps {
   className?: string;
   onNavigate?: () => void;
+}
+
+function NavLink({
+  href,
+  label,
+  icon: Icon,
+  pathname,
+  onNavigate,
+}: {
+  href: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const active =
+    href === "/dashboard"
+      ? pathname === "/dashboard"
+      : pathname === href || pathname.startsWith(`${href}/`);
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      className={cn(
+        "flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors",
+        active
+          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+          : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground",
+      )}
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      {label}
+    </Link>
+  );
 }
 
 export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
@@ -39,45 +87,59 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
     >
       <div className="flex h-14 items-center gap-2 border-b border-sidebar-border px-4">
         <div className="flex size-7 items-center justify-center rounded-md bg-foreground text-background">
-          <Activity className="size-4" aria-hidden />
+          <QrCode className="size-4" aria-hidden />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold tracking-tight">{APP_NAME}</p>
-          <p className="truncate text-[11px] text-muted-foreground">Campaign Manager</p>
+          <p className="truncate font-heading text-sm font-semibold tracking-tight">
+            {APP_NAME}
+          </p>
+          <p className="truncate text-[11px] text-muted-foreground">
+            Your QR library
+          </p>
         </div>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 p-3" aria-label="Main">
-        {navItems.map((item) => {
-          const active =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const Icon = item.icon;
-          return (
-            <Link
+      <nav
+        className="flex flex-1 flex-col gap-4 overflow-y-auto p-3"
+        aria-label="Main"
+      >
+        <div className="space-y-1">
+          <p className="px-2.5 pb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+            Library
+          </p>
+          {libraryNav.map((item) => (
+            <NavLink
               key={item.href}
-              href={item.href}
-              onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors",
-                active
-                  ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                  : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground",
-              )}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden />
-              {item.label}
-            </Link>
-          );
-        })}
+              {...item}
+              pathname={pathname}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </div>
+
+        <div className="space-y-1">
+          <p className="px-2.5 pb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+            Workspace
+          </p>
+          {workspaceNav.map((item) => (
+            <NavLink
+              key={item.href}
+              {...item}
+              pathname={pathname}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </div>
       </nav>
 
       <div className="border-t border-sidebar-border p-3">
-        <div className="flex items-start gap-2 rounded-lg bg-muted/60 p-2.5 text-xs text-muted-foreground">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <p>
-            Use Dashboard → Check all campaigns to catch broken destinations before clients do.
-          </p>
-        </div>
+        <Link
+          href="/#generator"
+          onClick={onNavigate}
+          className="flex items-center justify-center rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-medium transition-colors hover:bg-muted"
+        >
+          Open public generator
+        </Link>
       </div>
     </aside>
   );

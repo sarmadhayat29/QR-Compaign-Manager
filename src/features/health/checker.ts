@@ -1,4 +1,5 @@
 import type { Campaign, HealthStatus } from "@/types";
+import { isBlockedHost } from "@/lib/url";
 
 export interface HealthCheckResult {
   status: HealthStatus;
@@ -9,23 +10,32 @@ export interface HealthCheckResult {
 const MAX_REDIRECTS = 5;
 const TIMEOUT_MS = 10_000;
 
-function isPrivateHost(hostname: string): boolean {
-  return (
-    /^localhost$/i.test(hostname) ||
-    /^127\./.test(hostname) ||
-    /^10\./.test(hostname) ||
-    /^192\.168\./.test(hostname) ||
-    /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname) ||
-    hostname === "[::1]"
-  );
+function blockedDestinationResult(httpStatus: number | null = null): HealthCheckResult {
+  return {
+    status: "critical",
+    httpStatus,
+    message: "Destination points to a private/local host",
+  };
+}
+
+function parseHttpUrl(raw: string): URL | null {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return null;
+    }
+    return url;
+  } catch {
+    return null;
+  }
 }
 
 export async function checkDestinationUrl(
   destinationUrl: string,
 ): Promise<HealthCheckResult> {
-  let url: URL;
+  let initial: URL;
   try {
-    url = new URL(destinationUrl);
+    initial = new URL(destinationUrl);
   } catch {
     return {
       status: "critical",
@@ -34,7 +44,7 @@ export async function checkDestinationUrl(
     };
   }
 
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
+  if (initial.protocol !== "http:" && initial.protocol !== "https:") {
     return {
       status: "critical",
       httpStatus: null,
@@ -42,19 +52,27 @@ export async function checkDestinationUrl(
     };
   }
 
-  if (isPrivateHost(url.hostname)) {
-    return {
-      status: "critical",
-      httpStatus: null,
-      message: "Destination points to a private/local host",
-    };
+  if (isBlockedHost(initial.hostname)) {
+    return blockedDestinationResult();
   }
 
-  let current = url.toString();
+  let current = initial.toString();
   let redirects = 0;
   let lastStatus: number | null = null;
 
   while (redirects <= MAX_REDIRECTS) {
+    const hop = parseHttpUrl(current);
+    if (!hop) {
+      return {
+        status: "critical",
+        httpStatus: lastStatus,
+        message: "Redirect targets a non-http(s) URL",
+      };
+    }
+    if (isBlockedHost(hop.hostname)) {
+      return blockedDestinationResult(lastStatus);
+    }
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -64,7 +82,7 @@ export async function checkDestinationUrl(
         redirect: "manual",
         signal: controller.signal,
         headers: {
-          "User-Agent": "PulseCampaignHealth/1.0",
+          "User-Agent": "VyruCampaignHealth/1.0",
           Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         },
       });
@@ -88,7 +106,35 @@ export async function checkDestinationUrl(
             message: "Redirect loop detected (too many redirects)",
           };
         }
-        current = new URL(location, current).toString();
+
+        let nextUrl: URL;
+        try {
+          nextUrl = new URL(location, current);
+        } catch {
+          return {
+            status: "critical",
+            httpStatus: response.status,
+            message: "Redirect Location header is invalid",
+          };
+        }
+
+        if (nextUrl.protocol !== "http:" && nextUrl.protocol !== "https:") {
+          return {
+            status: "critical",
+            httpStatus: response.status,
+            message: "Redirect targets a non-http(s) URL",
+          };
+        }
+
+        if (isBlockedHost(nextUrl.hostname)) {
+          return {
+            status: "critical",
+            httpStatus: response.status,
+            message: "Redirect targets a private/local host",
+          };
+        }
+
+        current = nextUrl.toString();
         continue;
       }
 
@@ -114,10 +160,6 @@ export async function checkDestinationUrl(
           httpStatus: response.status,
           message: `Destination returned ${response.status}`,
         };
-      }
-
-      if (url.protocol === "https:") {
-        // Reaching here over https means TLS handshake succeeded for this hop.
       }
 
       return {

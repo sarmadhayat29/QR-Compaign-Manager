@@ -218,3 +218,67 @@ export function BreakdownPieChart({
     </Card>
   );
 }
+
+/** Horizontal category chart — good for hours / days of week. */
+export function ScanDistributionChart({
+  title,
+  description,
+  data,
+  tickEvery = 1,
+}: {
+  title: string;
+  description?: string;
+  data: BreakdownItem[];
+  tickEvery?: number;
+}) {
+  const hasData = data.some((d) => d.value > 0);
+  const chartData = data.map((d, i) => ({
+    ...d,
+    short:
+      tickEvery > 1 && i % tickEvery !== 0 ? "" : d.label.replace(":00", ""),
+  }));
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{title}</CardTitle>
+        {description ? <CardDescription>{description}</CardDescription> : null}
+      </CardHeader>
+      <CardContent>
+        {hasData ? (
+          <div className="h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                <XAxis
+                  dataKey="short"
+                  tick={{ fontSize: 10 }}
+                  interval={0}
+                  className="text-muted-foreground"
+                />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={28} />
+                <Tooltip
+                  labelFormatter={(_, payload) =>
+                    (payload?.[0]?.payload as BreakdownItem | undefined)?.label ??
+                    ""
+                  }
+                  contentStyle={{
+                    borderRadius: 8,
+                    border: "1px solid var(--border)",
+                    background: "var(--card)",
+                    fontSize: 12,
+                  }}
+                />
+                <Bar dataKey="value" name="Scans" fill="currentColor" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div className="flex h-52 items-center justify-center rounded-lg border border-dashed border-border text-sm text-muted-foreground">
+            No distribution data yet
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/env";
+import { sanitizeNextPath } from "@/lib/safe-redirect";
 
 const schema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -22,7 +23,7 @@ type FormValues = z.infer<typeof schema>;
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/dashboard";
+  const next = sanitizeNextPath(searchParams.get("next"));
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
