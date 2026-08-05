@@ -22,7 +22,7 @@ import {
   BreakdownPieChart,
   ScanDistributionChart,
   ScansTrendChart,
-} from "@/features/analytics/charts";
+} from "@/features/analytics/charts-dynamic";
 import { SmartRecommendationsPanel } from "@/features/analytics/recommendation-panel";
 import { generateCampaignRecommendations } from "@/features/analytics/recommendations";
 import { RunHealthCheckButton } from "@/features/health/run-health-button";

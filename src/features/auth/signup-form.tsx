@@ -226,7 +226,11 @@ export function SignupForm() {
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link
-          href={inviteToken ? `/login?next=/invite/${inviteToken}` : "/login"}
+          href={
+            inviteToken
+              ? `/login?next=${encodeURIComponent(`/invite/${inviteToken}`)}`
+              : "/login"
+          }
           className="font-medium text-foreground hover:underline"
         >
           Sign in

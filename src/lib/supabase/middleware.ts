@@ -46,6 +46,7 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/reports") ||
     pathname.startsWith("/settings") ||
     pathname.startsWith("/team") ||
+    pathname.startsWith("/analytics") ||
     pathname.startsWith("/my-qr") ||
     pathname.startsWith("/favorites") ||
     pathname.startsWith("/recent") ||

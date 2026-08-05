@@ -340,16 +340,19 @@ export function DesignerPanel({
         <Section title="Logo upload">
           <div className="flex flex-wrap items-center gap-2">
             <input
+              id="qr-logo-upload"
               ref={fileInputRef}
               type="file"
               accept="image/png,image/jpeg,image/webp,image/svg+xml"
               className="sr-only"
+              aria-label="Upload logo image for QR code center"
               onChange={(e) => onLogoSelected(e.target.files?.[0])}
             />
             <Button
               type="button"
               variant="outline"
               size="sm"
+              aria-controls="qr-logo-upload"
               onClick={() => fileInputRef.current?.click()}
             >
               <ImagePlus className="size-3.5" />

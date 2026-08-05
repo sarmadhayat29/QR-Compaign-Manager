@@ -20,6 +20,8 @@ supabase/migrations/003_accept_invite_fn.sql
 supabase/migrations/004_invite_anon_read.sql
 supabase/migrations/005_health_check_insert.sql
 supabase/migrations/006_shared_report_fn.sql
+supabase/migrations/007_user_qr_library.sql
+supabase/migrations/008_library_management.sql
 ```
 
 3. Auth settings (recommended for launch):

@@ -15,7 +15,7 @@ import {
   BreakdownPieChart,
   ScanDistributionChart,
   ScansTrendChart,
-} from "@/features/analytics/charts";
+} from "@/features/analytics/charts-dynamic";
 import { getAgencyAnalytics } from "@/features/analytics/queries";
 import { SmartRecommendationsPanel } from "@/features/analytics/recommendation-panel";
 import { generateAgencyRecommendations } from "@/features/analytics/recommendations";
@@ -81,6 +81,17 @@ export default async function AgencyAnalyticsPage() {
 
       {!campaignsResult.ok ? (
         <p className="mb-4 text-sm text-destructive">{campaignsResult.error}</p>
+      ) : null}
+
+      {campaignsResult.ok && campaigns.length === 0 ? (
+        <EmptyState
+          className="mb-6"
+          title="No campaigns yet"
+          description="Create a dynamic campaign to start collecting scans and recommendations."
+          action={
+            <Button render={<Link href="/campaigns/new" />}>New campaign</Button>
+          }
+        />
       ) : null}
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

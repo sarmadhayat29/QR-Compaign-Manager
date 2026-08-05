@@ -519,19 +519,45 @@ export function QrGenerator() {
                   role="tablist"
                   aria-label="QR content type"
                   className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+                  onKeyDown={(e) => {
+                    const current = TYPE_ORDER.indexOf(type);
+                    if (current < 0) return;
+                    let next = current;
+                    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                      next = (current + 1) % TYPE_ORDER.length;
+                    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                      next = (current - 1 + TYPE_ORDER.length) % TYPE_ORDER.length;
+                    } else if (e.key === "Home") {
+                      next = 0;
+                    } else if (e.key === "End") {
+                      next = TYPE_ORDER.length - 1;
+                    } else {
+                      return;
+                    }
+                    e.preventDefault();
+                    switchType(TYPE_ORDER[next]!);
+                    const tab = document.getElementById(
+                      `qr-type-tab-${TYPE_ORDER[next]}`,
+                    );
+                    tab?.focus();
+                  }}
                 >
                   {TYPE_ORDER.map((t) => {
                     const Icon = TYPE_ICONS[t];
+                    const selected = type === t;
                     return (
                       <button
                         key={t}
+                        id={`qr-type-tab-${t}`}
                         type="button"
                         role="tab"
-                        aria-selected={type === t}
+                        aria-selected={selected}
+                        aria-controls="qr-type-panel"
+                        tabIndex={selected ? 0 : -1}
                         onClick={() => switchType(t)}
                         className={cn(
                           "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                          type === t
+                          selected
                             ? "border-foreground bg-foreground text-background shadow-sm"
                             : "border-border bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground",
                         )}
@@ -543,7 +569,12 @@ export function QrGenerator() {
                   })}
                 </div>
 
-                <div className="space-y-4 rounded-xl border border-border bg-card/70 p-4 vyru-shadow sm:p-5">
+                <div
+                  id="qr-type-panel"
+                  role="tabpanel"
+                  aria-labelledby={`qr-type-tab-${type}`}
+                  className="space-y-4 rounded-xl border border-border bg-card/70 p-4 vyru-shadow sm:p-5"
+                >
                   <ContentFields
                     type={type}
                     fields={fields}
@@ -830,7 +861,7 @@ export function QrGenerator() {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur supports-backdrop-filter:bg-background/80 sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur supports-backdrop-filter:bg-background/80 sm:hidden">
         <WizardNav
           step={step}
           onBack={handleBack}

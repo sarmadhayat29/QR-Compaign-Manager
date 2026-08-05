@@ -20,6 +20,12 @@ describe("isBlockedHost", () => {
     expect(isBlockedHost("fe80::1")).toBe(true);
   });
 
+  it("blocks decimal and hex encodings of private IPv4", () => {
+    expect(isBlockedHost("2130706433")).toBe(true); // 127.0.0.1
+    expect(isBlockedHost("0x7f000001")).toBe(true);
+    expect(isBlockedHost("3232235777")).toBe(true); // 192.168.1.1
+  });
+
   it("allows public hosts", () => {
     expect(isBlockedHost("example.com")).toBe(false);
     expect(isBlockedHost("8.8.8.8")).toBe(false);
@@ -46,6 +52,7 @@ describe("validateDestinationUrl", () => {
     expect(() =>
       validateDestinationUrl("http://169.254.169.254/latest/meta-data"),
     ).toThrow(/private/i);
+    expect(() => validateDestinationUrl("http://2130706433/")).toThrow(/private/i);
   });
 
   it("rejects empty input", () => {
