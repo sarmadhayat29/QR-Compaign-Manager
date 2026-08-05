@@ -12,6 +12,7 @@ export default defineConfig({
       reporter: ["text", "html"],
       include: [
         "src/lib/**/*.ts",
+        "src/features/generator/**/*.ts",
         "src/features/insights/**/*.ts",
         "src/features/health/checker.ts",
       ],

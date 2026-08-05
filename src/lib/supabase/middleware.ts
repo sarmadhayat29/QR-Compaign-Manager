@@ -45,7 +45,12 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/campaigns") ||
     pathname.startsWith("/reports") ||
     pathname.startsWith("/settings") ||
-    pathname.startsWith("/team");
+    pathname.startsWith("/team") ||
+    pathname.startsWith("/my-qr") ||
+    pathname.startsWith("/favorites") ||
+    pathname.startsWith("/recent") ||
+    pathname.startsWith("/downloads") ||
+    pathname.startsWith("/profile");
 
   if (!user && isProtected) {
     const redirectUrl = request.nextUrl.clone();

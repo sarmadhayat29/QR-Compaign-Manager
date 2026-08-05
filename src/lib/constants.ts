@@ -1,6 +1,6 @@
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "Pulse";
+export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "Vyru";
 export const APP_TAGLINE =
-  "The QR Campaign Manager built for marketing agencies";
+  "Private QR codes — live preview, customize, download.";
 
 export const PLAN_LIMITS = {
   free: {

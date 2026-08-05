@@ -17,5 +17,5 @@ jobs:
       - run: npm ci
       - run: npm run ci
         env:
-          NEXT_PUBLIC_APP_NAME: Pulse
+          NEXT_PUBLIC_APP_NAME: Vyru
           NEXT_PUBLIC_APP_URL: http://localhost:3000

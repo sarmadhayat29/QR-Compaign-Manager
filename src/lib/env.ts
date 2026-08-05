@@ -14,7 +14,9 @@ const envSchema = z.object({
     z.string().min(1).optional(),
   ),
   NEXT_PUBLIC_APP_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
-  NEXT_PUBLIC_APP_NAME: z.string().default("Pulse"),
+  NEXT_PUBLIC_APP_NAME: z.string().default("Vyru"),
+  /** Protects GET /api/health/run when set (Bearer token). */
+  CRON_SECRET: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -25,7 +27,8 @@ export function getEnv(): AppEnv {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
-    NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME ?? "Pulse",
+    NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME ?? "Vyru",
+    CRON_SECRET: process.env.CRON_SECRET,
   });
 }
 

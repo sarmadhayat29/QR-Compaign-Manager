@@ -1,5 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { appendUtmParams, validateDestinationUrl } from "@/lib/url";
+import {
+  appendUtmParams,
+  isBlockedHost,
+  validateDestinationUrl,
+} from "@/lib/url";
+
+describe("isBlockedHost", () => {
+  it("blocks loopback, private, and metadata ranges", () => {
+    expect(isBlockedHost("localhost")).toBe(true);
+    expect(isBlockedHost("127.0.0.1")).toBe(true);
+    expect(isBlockedHost("10.0.0.8")).toBe(true);
+    expect(isBlockedHost("192.168.1.1")).toBe(true);
+    expect(isBlockedHost("172.16.0.1")).toBe(true);
+    expect(isBlockedHost("169.254.169.254")).toBe(true);
+    expect(isBlockedHost("metadata.google.internal")).toBe(true);
+    expect(isBlockedHost("[::1]")).toBe(true);
+    expect(isBlockedHost("::1")).toBe(true);
+    expect(isBlockedHost("fd12::1")).toBe(true);
+    expect(isBlockedHost("fe80::1")).toBe(true);
+  });
+
+  it("allows public hosts", () => {
+    expect(isBlockedHost("example.com")).toBe(false);
+    expect(isBlockedHost("8.8.8.8")).toBe(false);
+  });
+});
 
 describe("validateDestinationUrl", () => {
   it("accepts https URLs", () => {
@@ -18,6 +43,9 @@ describe("validateDestinationUrl", () => {
     expect(() => validateDestinationUrl("http://127.0.0.1/x")).toThrow(/private/i);
     expect(() => validateDestinationUrl("http://localhost/x")).toThrow(/private/i);
     expect(() => validateDestinationUrl("http://192.168.1.1/x")).toThrow(/private/i);
+    expect(() =>
+      validateDestinationUrl("http://169.254.169.254/latest/meta-data"),
+    ).toThrow(/private/i);
   });
 
   it("rejects empty input", () => {
