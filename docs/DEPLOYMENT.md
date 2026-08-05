@@ -1,6 +1,6 @@
 # Deployment (Vercel + Supabase free tiers)
 
-Pulse is designed for **$0 development** and a free production footprint:
+Vyru is designed for **$0 development** and a free production footprint:
 
 | Service | Free tier use |
 |---|---|
@@ -38,7 +38,7 @@ supabase/migrations/006_shared_report_fn.sql
 2. Set environment variables:
 
 ```
-NEXT_PUBLIC_APP_NAME=Pulse
+NEXT_PUBLIC_APP_NAME=Vyru
 NEXT_PUBLIC_APP_URL=https://YOUR_DOMAIN
 NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...

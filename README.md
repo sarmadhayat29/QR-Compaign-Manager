@@ -1,41 +1,28 @@
-# Pulse — QR Campaign Manager
+﻿# Vyru — QR Code Generator
 
-Agency-first platform for managing, monitoring, and reporting on QR campaigns.
-**Not another QR generator.**
+Free, private QR Code Generator. Create URL, Text, Email, Phone, SMS, WiFi, and vCard codes with live preview, styling, logo overlay, and PNG / SVG / PDF download.
+
+Campaign Manager features (accounts, analytics, dynamic QR, reports) remain in the codebase for a later phase and are not required to use the generator.
 
 ## Stack ($0 / open source)
 
 - Next.js (App Router) + TypeScript
 - Tailwind CSS + shadcn/ui
-- Supabase (Auth + Postgres free tier)
-- TanStack Query, Zod, React Hook Form, Recharts, pdf-lib
-- Rule-based insights (LLM-ready interface — no paid AI)
+- `qrcode` + `pdf-lib` (client-side generation)
+- Dark / light mode via `next-themes`
 
-## Phases shipped
-
-1. Foundation — auth, schema, design system, dashboard shell  
-2. Clients, campaigns, QR download, redirects + UTM, team invites  
-3. Analytics charts, campaign overview, health monitoring  
-4. Reports, PDF, private share links, summary caps  
-5. Security headers, rate limits, tests, CI, deployment docs  
+Optional later: Supabase-backed Campaign Manager under `/dashboard`.
 
 ## Setup
-
-```bash
-cp .env.example .env.local
-# Fill Supabase URL, anon key, service role key
-```
-
-Run **all** SQL files in `supabase/migrations/` (001 → 006) in the Supabase SQL Editor.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Production checklist: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)  
-Security: [docs/SECURITY.md](docs/SECURITY.md)  
-Testing: [docs/TESTING.md](docs/TESTING.md)
+Open [http://localhost:3000](http://localhost:3000) — the generator works with no env vars.
+
+Optional Campaign Manager: copy `.env.example` → `.env.local`, add Supabase keys, run migrations in `supabase/migrations/`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Scripts
 
@@ -52,19 +39,23 @@ Testing: [docs/TESTING.md](docs/TESTING.md)
 
 ```
 src/
-  app/               # routes (marketing, auth, app, APIs, share)
-  components/        # UI + layout
-  features/          # domain modules
-  lib/               # supabase, security, utils
-  types/
-supabase/migrations/
+  app/(marketing)/   # primary landing + QR Generator at /
+  app/(app)/         # deferred Campaign Manager routes
+  features/generator # V1 generator (payloads, compose, UI)
+  features/*         # campaigns, reports, … (modular, deferred)
+  lib/qr.ts          # shared QR render helpers
 docs/
-.github/workflows/
+  VYRU_DESIGN.md     # Research, design system, UX plan
+  AUDIT_V1.md        # V1 pivot audit
 ```
 
-## Product principles
+## V1 scope
 
-- Campaign management > QR generation  
-- Trust: printed redirects must not silently die  
-- Insights are rule-based in MVP; swap LLM later via `setInsightsProvider`  
-- Built for agencies paying **$29–59/mo** after launch  
+- Types: URL, Text, Email, Phone, SMS, WiFi, vCard
+- Live preview, colors, size, error correction, logo
+- Download PNG / SVG / PDF, copy encoded content
+- Responsive + dark/light mode
+
+Deferred: auth, analytics, dynamic redirects, campaigns, AI.
+
+Design system: [docs/VYRU_DESIGN.md](docs/VYRU_DESIGN.md) · Audit: [docs/AUDIT_V1.md](docs/AUDIT_V1.md)
