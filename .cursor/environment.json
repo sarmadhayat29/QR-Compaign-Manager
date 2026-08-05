@@ -1,0 +1,11 @@
+{
+  "name": "Vyru — QR Code Generator",
+  "install": "npm ci",
+  "terminals": [
+    {
+      "name": "dev",
+      "command": "npm run dev",
+      "description": "Next.js dev server on http://localhost:3000. The QR generator on / works with no env vars; the optional Supabase Campaign Manager needs keys from .env.local."
+    }
+  ]
+}
