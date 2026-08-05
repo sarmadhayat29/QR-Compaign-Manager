@@ -2,265 +2,231 @@ import Link from "next/link";
 import { PageHeader, StatCard, EmptyState } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { listClients } from "@/features/clients/actions";
-import { listCampaigns } from "@/features/campaigns/actions";
-import { listReports } from "@/features/reports/actions";
-import { getAgencyAnalytics } from "@/features/analytics/queries";
+import { LibraryEmptyState } from "@/features/library/library-empty-state";
 import {
-  BreakdownBarChart,
-  BreakdownPieChart,
-  ScansTrendChart,
-} from "@/features/analytics/charts";
-import { RunHealthCheckButton } from "@/features/health/run-health-button";
-import { requireWorkspace } from "@/lib/workspace";
+  getLibraryOverviewAction,
+  listActivityAction,
+  listSavedQrCodesAction,
+} from "@/features/library/actions";
+import { getOptionalWorkspace } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
-import type { Campaign } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
-  let totalClients = 0;
-  let liveCampaigns = 0;
+function activityCopy(action: string, label: string | null) {
+  const name = label ?? "a QR";
+  switch (action) {
+    case "created":
+      return `Saved ${name}`;
+    case "duplicated":
+      return `Duplicated ${name}`;
+    case "favorited":
+      return `Favorited ${name}`;
+    case "unfavorited":
+      return `Removed favorite on ${name}`;
+    case "archived":
+      return `Archived ${name}`;
+    case "restored":
+      return `Restored ${name}`;
+    case "deleted":
+      return `Deleted ${name}`;
+    case "downloaded":
+      return `Downloaded ${name}`;
+    case "moved":
+      return `Moved ${name}`;
+    case "tagged":
+      return `Updated tags on ${name}`;
+    case "updated":
+      return `Updated ${name}`;
+    default:
+      return `${action} · ${name}`;
+  }
+}
+
+export default async function DashboardOverviewPage() {
+  const configured = isSupabaseConfigured();
+  let stats = {
+    total: 0,
+    favorites: 0,
+    downloads: 0,
+    recentCount: 0,
+    archived: 0,
+  };
   let loadError: string | null = null;
-  let hasWorkspace = false;
-  let analytics = null as Awaited<ReturnType<typeof getAgencyAnalytics>> | null;
-  let recentReports: Array<{ id: string; title: string; created_at: string }> = [];
+  const workspace = configured ? await getOptionalWorkspace() : null;
 
-  if (isSupabaseConfigured()) {
-    try {
-      const ctx = await requireWorkspace();
-      hasWorkspace = true;
+  const recentResult = configured
+    ? await listSavedQrCodesAction({ limit: 6, archived: "active" })
+    : { ok: true as const, data: [] };
+  const activityResult = configured
+    ? await listActivityAction(12)
+    : { ok: true as const, data: [] };
 
-      const [clientsResult, campaignsResult, reportsResult] = await Promise.all([
-        listClients(),
-        listCampaigns(),
-        listReports(),
-      ]);
-
-      if (clientsResult.ok) totalClients = clientsResult.data.length;
-      const campaigns = (campaignsResult.ok ? campaignsResult.data : []) as Campaign[];
-      liveCampaigns = campaigns.filter((c) => c.status === "live").length;
-      analytics = await getAgencyAnalytics(ctx.agency.id, campaigns);
-      if (reportsResult.ok) {
-        recentReports = reportsResult.data.slice(0, 5).map((r) => ({
-          id: r.id,
-          title: r.title,
-          created_at: r.created_at,
-        }));
-      }
-    } catch (e) {
-      loadError = e instanceof Error ? e.message : "Failed to load dashboard";
-    }
+  if (configured) {
+    const overview = await getLibraryOverviewAction();
+    if (overview.ok) stats = overview.data;
+    else loadError = overview.error;
   }
 
-  const scansThisWeek = analytics?.scansThisWeek ?? 0;
-  const scansLastWeek = analytics?.scansLastWeek ?? 0;
-  const uniquesThisWeek = analytics?.uniquesThisWeek ?? 0;
-  const needsAttention = analytics?.needsAttention.length ?? 0;
-  const wow =
-    scansLastWeek === 0
-      ? null
-      : Math.round(((scansThisWeek - scansLastWeek) / scansLastWeek) * 100);
-
   return (
-    <div>
+    <div className="space-y-8">
       <PageHeader
-        title="Dashboard"
-        description="Campaign health, week-over-week performance, and what needs attention."
+        title="Overview"
+        description="Library health, recent activity, and quick access to your QR codes."
         actions={
           <div className="flex flex-wrap gap-2">
-            <RunHealthCheckButton />
-            <Button render={<Link href="/campaigns/new" />}>New campaign</Button>
+            <Button variant="outline" render={<Link href="/my-qr" />}>
+              Open library
+            </Button>
+            <Button render={<Link href="/#generator" />}>Create QR</Button>
           </div>
         }
       />
 
+      {!configured ? (
+        <EmptyState
+          title="Auth not configured"
+          description="Add Supabase keys to enable accounts, saving, and your dashboard library."
+        />
+      ) : null}
+
       {loadError ? (
-        <p className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
           {loadError}
         </p>
       ) : null}
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Clients" value={String(totalClients)} />
-        <StatCard label="Live campaigns" value={String(liveCampaigns)} />
-        <StatCard
-          label="Scans this week"
-          value={String(scansThisWeek)}
-          hint={
-            wow === null
-              ? `${uniquesThisWeek} unique · prev week ${scansLastWeek}`
-              : `${uniquesThisWeek} unique · ${wow > 0 ? "+" : ""}${wow}% WoW`
-          }
-          tone={wow !== null && wow < -20 ? "warning" : "default"}
-        />
-        <StatCard
-          label="Needs attention"
-          value={String(needsAttention)}
-          tone={needsAttention > 0 ? "warning" : "positive"}
-          hint="Health issues, drops, never scanned"
-        />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <StatCard label="My QR codes" value={String(stats.total)} />
+        <StatCard label="Favorites" value={String(stats.favorites)} />
+        <StatCard label="Downloads" value={String(stats.downloads)} />
+        <StatCard label="Updated this week" value={String(stats.recentCount)} />
+        <StatCard label="Archived" value={String(stats.archived)} />
       </div>
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <ScansTrendChart data={analytics?.daily ?? []} />
-        </div>
-
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between space-y-0">
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <section className="space-y-4">
+          <div className="flex items-end justify-between gap-3">
             <div>
-              <CardTitle className="text-base">Needs attention</CardTitle>
-              <CardDescription>Act before clients notice</CardDescription>
+              <h2 className="font-heading text-lg font-semibold tracking-tight">
+                Recent codes
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Latest saves in your library.
+              </p>
             </div>
-            <Badge variant="secondary">{needsAttention}</Badge>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {!analytics || analytics.needsAttention.length === 0 ? (
-              <EmptyState
-                title="All clear"
-                description="Broken destinations, scan drops, and never-scanned live campaigns appear here."
-              />
-            ) : (
-              analytics.needsAttention.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/campaigns/${item.id}`}
-                  className="block rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted/40"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-medium">{item.name}</p>
-                    <Badge
-                      variant={
-                        item.severity === "critical" ? "destructive" : "secondary"
-                      }
-                    >
-                      {item.severity}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{item.reason}</p>
-                </Link>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="mb-4 grid gap-4 md:grid-cols-2">
-        <BreakdownPieChart
-          title="Devices (this week)"
-          description="Where people are scanning from"
-          data={analytics?.devices ?? []}
-        />
-        <BreakdownBarChart
-          title="Countries (this week)"
-          description="From free edge headers when available"
-          data={analytics?.countries ?? []}
-        />
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Top campaigns</CardTitle>
-            <CardDescription>By scans this week</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {(analytics?.topCampaigns ?? []).filter((c) => c.scans > 0).length === 0 ? (
-              <p className="text-sm text-muted-foreground">No scans this week yet.</p>
-            ) : (
-              analytics!.topCampaigns
-                .filter((c) => c.scans > 0)
-                .map((c, i) => (
+            <Button variant="outline" size="sm" render={<Link href="/recent" />}>
+              View all
+            </Button>
+          </div>
+          {recentResult.ok && recentResult.data.length > 0 ? (
+            <ul className="divide-y divide-border rounded-xl border border-border">
+              {recentResult.data.map((item) => (
+                <li key={item.id}>
                   <Link
-                    key={c.id}
-                    href={`/campaigns/${c.id}`}
-                    className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted/40"
+                    href={`/my-qr/${item.id}`}
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
                   >
-                    <span>
-                      <span className="mr-2 text-muted-foreground">{i + 1}.</span>
-                      {c.name}
+                    <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-white dark:bg-zinc-50">
+                      {item.preview_data_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.preview_data_url}
+                          alt=""
+                          className="size-full object-contain p-1"
+                        />
+                      ) : null}
                     </span>
-                    <span className="tabular-nums text-muted-foreground">
-                      {c.scans} · {c.uniques} unique
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">
+                        {item.label}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {item.content_type.toUpperCase()} ·{" "}
+                        {new Date(item.updated_at).toLocaleDateString()}
+                      </span>
                     </span>
                   </Link>
-                ))
-            )}
-          </CardContent>
-        </Card>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <LibraryEmptyState
+              title="No saved QR codes yet"
+              description="Generate a code on the public page and tap Save to account."
+            />
+          )}
+        </section>
 
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle className="text-base">Recent reports</CardTitle>
-              <CardDescription>Client-ready summaries</CardDescription>
-            </div>
-            <Button size="sm" variant="outline" render={<Link href="/reports/new" />}>
-              New
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {recentReports.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No reports yet. Generate one for Monday client updates.
-              </p>
-            ) : (
-              recentReports.map((r) => (
-                <Link
-                  key={r.id}
-                  href={`/reports/${r.id}`}
-                  className="block rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted/40"
+        <section className="space-y-4">
+          <div>
+            <h2 className="font-heading text-lg font-semibold tracking-tight">
+              Recent activity
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Creates, favorites, downloads, archives, and more.
+            </p>
+          </div>
+          {activityResult.ok && activityResult.data.length > 0 ? (
+            <ol className="space-y-2 rounded-xl border border-border p-3">
+              {activityResult.data.map((row) => (
+                <li
+                  key={row.id}
+                  className="flex items-start justify-between gap-3 rounded-lg px-2 py-2 text-sm"
                 >
-                  <p className="font-medium">{r.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {new Date(r.created_at).toLocaleDateString()}
-                  </p>
-                </Link>
-              ))
-            )}
-          </CardContent>
-        </Card>
+                  <span className="min-w-0 text-pretty">
+                    {activityCopy(row.action, row.label)}
+                  </span>
+                  <time className="shrink-0 text-[11px] text-muted-foreground">
+                    {new Date(row.created_at).toLocaleString()}
+                  </time>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
+              Activity will appear as you save and manage QR codes.
+            </div>
+          )}
+        </section>
       </div>
 
-      <div className="mt-4">
+      {workspace ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Lowest live campaigns</CardTitle>
-            <CardDescription>Candidates to fix or pause</CardDescription>
+            <CardTitle className="text-base">Campaign Manager</CardTitle>
+            <CardDescription>
+              Workspace “{workspace.agency.name}” is connected for client
+              campaigns and scan analytics.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {(analytics?.lowCampaigns ?? []).length === 0 ? (
-              <p className="text-sm text-muted-foreground">No live campaigns yet.</p>
-            ) : (
-              analytics!.lowCampaigns.map((c) => (
-                <Link
-                  key={c.id}
-                  href={`/campaigns/${c.id}`}
-                  className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted/40"
-                >
-                  <span>{c.name}</span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {c.scans} scans
-                  </span>
-                </Link>
-              ))
-            )}
+          <CardContent className="flex flex-wrap gap-2">
+            <Button variant="outline" render={<Link href="/campaigns" />}>
+              Campaigns
+            </Button>
+            <Button variant="outline" render={<Link href="/clients" />}>
+              Clients
+            </Button>
+            <Button variant="outline" render={<Link href="/reports" />}>
+              Reports
+            </Button>
           </CardContent>
         </Card>
-      </div>
-
-      {hasWorkspace && totalClients === 0 ? (
-        <div className="mt-4">
-          <EmptyState
-            title="Finish setup to activate your workspace"
-            description="Create a client, launch two campaigns, run a test scan, and generate your first report."
-            action={
-              <Button render={<Link href="/onboarding" />}>Start onboarding</Button>
-            }
-          />
-        </div>
+      ) : configured ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Need client campaigns?</CardTitle>
+            <CardDescription>
+              Optional agency workspace unlocks dynamic short links, health
+              checks, and client reports.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="outline" render={<Link href="/onboarding" />}>
+              Set up workspace
+            </Button>
+          </CardContent>
+        </Card>
       ) : null}
     </div>
   );

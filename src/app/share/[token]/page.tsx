@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, Download } from "lucide-react";
+import { Download, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -42,8 +42,8 @@ export default async function PublicSharePage({
   if (message || !row) {
     return (
       <div className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-4 px-6 py-20 text-center">
-        <Activity className="size-6 text-muted-foreground" />
-        <h1 className="text-xl font-semibold">Report unavailable</h1>
+        <QrCode className="size-6 text-muted-foreground" aria-hidden />
+        <h1 className="font-heading text-xl font-semibold">Report unavailable</h1>
         <p className="text-sm text-muted-foreground">{message}</p>
       </div>
     );
@@ -55,9 +55,9 @@ export default async function PublicSharePage({
     <div className="min-h-screen bg-background">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2 text-sm font-semibold">
+          <div className="flex items-center gap-2 font-heading text-sm font-semibold">
             <span className="flex size-7 items-center justify-center rounded-md bg-foreground text-background">
-              <Activity className="size-4" />
+              <QrCode className="size-4" aria-hidden />
             </span>
             {APP_NAME}
           </div>

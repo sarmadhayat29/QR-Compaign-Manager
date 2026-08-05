@@ -20,8 +20,11 @@ import { getCampaignAnalytics } from "@/features/analytics/queries";
 import {
   BreakdownBarChart,
   BreakdownPieChart,
+  ScanDistributionChart,
   ScansTrendChart,
 } from "@/features/analytics/charts";
+import { SmartRecommendationsPanel } from "@/features/analytics/recommendation-panel";
+import { generateCampaignRecommendations } from "@/features/analytics/recommendations";
 import { RunHealthCheckButton } from "@/features/health/run-health-button";
 import { CAMPAIGN_STATUS_LABELS } from "@/lib/constants";
 import { campaignRedirectUrl } from "@/lib/qr";
@@ -34,6 +37,15 @@ function healthBadgeVariant(status: string) {
   if (status === "warning") return "secondary" as const;
   if (status === "healthy") return "outline" as const;
   return "secondary" as const;
+}
+
+function formatReferrer(raw: string | null) {
+  if (!raw?.trim()) return "—";
+  try {
+    return new URL(raw).hostname.replace(/^www\./, "") || "—";
+  } catch {
+    return raw.length > 36 ? `${raw.slice(0, 36)}…` : raw;
+  }
 }
 
 export default async function CampaignDetailPage({
@@ -53,6 +65,11 @@ export default async function CampaignDetailPage({
       : "Client";
 
   const analytics = await getCampaignAnalytics(ctx.agency.id, id);
+  const recommendations =
+    campaign.type === "dynamic"
+      ? await generateCampaignRecommendations({ campaign, analytics })
+      : null;
+
   const wow =
     analytics.scansLastWeek === 0
       ? null
@@ -135,6 +152,15 @@ export default async function CampaignDetailPage({
         </Card>
       </div>
 
+      {recommendations ? (
+        <div className="mb-4">
+          <SmartRecommendationsPanel
+            result={recommendations}
+            title="Smart recommendations"
+          />
+        </div>
+      ) : null}
+
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <QrPreviewCard campaign={campaign} />
         <Card>
@@ -176,10 +202,37 @@ export default async function CampaignDetailPage({
         />
       </div>
 
+      <div className="mb-4 grid gap-4 md:grid-cols-2">
+        <ScanDistributionChart
+          title="Hours of day"
+          description="When scanners engage most"
+          data={analytics.hoursOfDay}
+          tickEvery={3}
+        />
+        <ScanDistributionChart
+          title="Day of week"
+          description="Strongest scan days"
+          data={analytics.daysOfWeek}
+        />
+      </div>
+
       <div className="mb-4 grid gap-4 md:grid-cols-3">
         <BreakdownPieChart title="Devices" data={analytics.devices} />
         <BreakdownBarChart title="Countries" data={analytics.countries} />
         <BreakdownBarChart title="Cities" data={analytics.cities} />
+      </div>
+
+      <div className="mb-4 grid gap-4 md:grid-cols-2">
+        <BreakdownBarChart
+          title="Browsers"
+          description="Top browsers from successful scans"
+          data={analytics.browsers}
+        />
+        <BreakdownBarChart
+          title="Referrers"
+          description="Where traffic arrived from"
+          data={analytics.referrers}
+        />
       </div>
 
       <Card>
@@ -201,6 +254,7 @@ export default async function CampaignDetailPage({
                     <TableHead>Location</TableHead>
                     <TableHead>Device</TableHead>
                     <TableHead>Browser</TableHead>
+                    <TableHead>Referrer</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -214,6 +268,9 @@ export default async function CampaignDetailPage({
                       </TableCell>
                       <TableCell>{scan.device_type ?? "—"}</TableCell>
                       <TableCell>{scan.browser ?? "—"}</TableCell>
+                      <TableCell className="max-w-[10rem] truncate text-muted-foreground">
+                        {formatReferrer(scan.referrer)}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

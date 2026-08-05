@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Activity } from "lucide-react";
+import { QrCode } from "lucide-react";
 import { SignupForm } from "@/features/auth/signup-form";
 import { APP_NAME } from "@/lib/constants";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,27 +13,34 @@ export default function SignupPage() {
           className="pointer-events-none absolute inset-0 opacity-40"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 10% 80%, rgba(255,255,255,0.1), transparent 35%), radial-gradient(circle at 90% 30%, rgba(255,255,255,0.08), transparent 40%), linear-gradient(160deg, #09090b 0%, #18181b 55%, #09090b 100%)",
+              "radial-gradient(circle at 10% 80%, oklch(0.65 0.1 195 / 0.3), transparent 35%), radial-gradient(circle at 90% 30%, rgba(255,255,255,0.08), transparent 40%), linear-gradient(160deg, #09090b 0%, #18181b 55%, #09090b 100%)",
           }}
         />
-        <Link href="/" className="relative flex items-center gap-2 text-sm font-semibold">
+        <Link
+          href="/"
+          className="relative flex items-center gap-2 font-heading text-sm font-semibold"
+        >
           <span className="flex size-7 items-center justify-center rounded-md bg-zinc-50 text-zinc-950">
-            <Activity className="size-4" />
+            <QrCode className="size-4" aria-hidden />
           </span>
           {APP_NAME}
         </Link>
         <div className="relative space-y-4">
           <p className="text-2xl font-semibold tracking-tight">
-            One workspace for every client QR campaign.
+            Save QR codes to your account
           </p>
           <ul className="space-y-2 text-sm text-zinc-400">
-            <li>• Organize clients and campaigns</li>
-            <li>• Monitor campaign health</li>
-            <li>• Generate professional AI-assisted reports</li>
+            <li>• Public generator stays free — no account required</li>
+            <li>• Sign up to sync library, favorites, and downloads</li>
+            <li>• Optional agency workspace for client campaigns</li>
           </ul>
         </div>
         <p className="relative text-xs text-zinc-500">
-          Free plan included. No credit card. No surprise deactivation.
+          Just need a file?{" "}
+          <Link href="/#generator" className="text-zinc-300 underline-offset-2 hover:underline">
+            Open the generator
+          </Link>
+          .
         </p>
       </div>
 

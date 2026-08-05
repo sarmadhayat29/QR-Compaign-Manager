@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { appendUtmParams } from "@/lib/url";
+import { appendUtmParams, validateDestinationUrl } from "@/lib/url";
 import { isSupabaseConfigured } from "@/lib/env";
 import { rateLimit } from "@/lib/rate-limit";
 import {
@@ -77,13 +77,22 @@ export async function GET(
     return new NextResponse("Campaign has no destination", { status: 422 });
   }
 
+  let safeDestination: string;
+  try {
+    safeDestination = validateDestinationUrl(campaign.destination_url);
+  } catch {
+    return new NextResponse("Campaign destination is not allowed", {
+      status: 422,
+    });
+  }
+
   const ua = request.headers.get("user-agent");
   const referrer = request.headers.get("referer");
   const device = detectDevice(ua ?? "");
   const geo = getGeoFromHeaders(request);
   const hash = visitorHash(ip === "unknown" ? null : ip, ua, campaign.id);
 
-  const target = appendUtmParams(campaign.destination_url, {
+  const target = appendUtmParams(safeDestination, {
     utm_source: campaign.utm_source,
     utm_medium: campaign.utm_medium,
     utm_campaign: campaign.utm_campaign,

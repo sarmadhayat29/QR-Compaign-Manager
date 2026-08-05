@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { listClients } from "@/features/clients/actions";
 import { listCampaigns } from "@/features/campaigns/actions";
+import { CreateWorkspaceForm } from "@/features/library/create-workspace-form";
 import { createClient } from "@/lib/supabase/server";
-import { requireWorkspace } from "@/lib/workspace";
+import { getOptionalWorkspace } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -16,41 +17,69 @@ export default async function OnboardingPage() {
   let liveCount = 0;
   let hasScan = false;
   let hasReport = false;
+  let fullName: string | null = null;
+
+  const workspace = isSupabaseConfigured() ? await getOptionalWorkspace() : null;
 
   if (isSupabaseConfigured()) {
     try {
-      const ctx = await requireWorkspace();
       const supabase = await createClient();
-      const [clients, campaigns] = await Promise.all([
-        listClients(),
-        listCampaigns(),
-      ]);
-      hasClient = clients.ok && clients.data.length > 0;
-      liveCount =
-        campaigns.ok ? campaigns.data.filter((c) => c.status === "live").length : 0;
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      fullName =
+        (user?.user_metadata?.full_name as string | undefined) ??
+        user?.email?.split("@")[0] ??
+        null;
 
-      const { count } = await supabase
-        .from("scans")
-        .select("*", { count: "exact", head: true })
-        .eq("agency_id", ctx.agency.id)
-        .limit(1);
-      hasScan = (count ?? 0) > 0;
+      if (workspace) {
+        const [clients, campaigns] = await Promise.all([
+          listClients(),
+          listCampaigns(),
+        ]);
+        hasClient = clients.ok && clients.data.length > 0;
+        liveCount = campaigns.ok
+          ? campaigns.data.filter((c) => c.status === "live").length
+          : 0;
 
-      const { count: reportCount } = await supabase
-        .from("reports")
-        .select("*", { count: "exact", head: true })
-        .eq("agency_id", ctx.agency.id)
-        .limit(1);
-      hasReport = (reportCount ?? 0) > 0;
+        const { count } = await supabase
+          .from("scans")
+          .select("*", { count: "exact", head: true })
+          .eq("agency_id", workspace.agency.id)
+          .limit(1);
+        hasScan = (count ?? 0) > 0;
+
+        const { count: reportCount } = await supabase
+          .from("reports")
+          .select("*", { count: "exact", head: true })
+          .eq("agency_id", workspace.agency.id)
+          .limit(1);
+        hasReport = (reportCount ?? 0) > 0;
+      }
     } catch {
       // empty onboarding
     }
   }
 
+  if (!workspace) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Set up Campaign Manager"
+          description="Optional. Your personal QR library already works — create a workspace only if you need clients, dynamic QR, and reports."
+        />
+        <CreateWorkspaceForm fullName={fullName} />
+        <Button variant="outline" render={<Link href="/dashboard" />}>
+          Back to overview
+        </Button>
+      </div>
+    );
+  }
+
   const steps = [
     {
       title: "Agency workspace",
-      body: "Created at signup.",
+      body: "Created.",
       done: true,
       href: "/settings",
     },
@@ -74,7 +103,7 @@ export default async function OnboardingPage() {
     },
     {
       title: "First report",
-      body: "Generate a rule-based executive summary (Phase 4).",
+      body: "Generate a rule-based executive summary.",
       done: hasReport,
       href: "/reports",
     },

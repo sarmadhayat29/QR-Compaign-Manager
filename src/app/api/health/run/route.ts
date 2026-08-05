@@ -132,6 +132,6 @@ export async function GET(request: Request) {
     ok: true,
     checked,
     issues,
-    app: env.NEXT_PUBLIC_APP_NAME ?? "Pulse",
+    app: env.NEXT_PUBLIC_APP_NAME ?? "Vyru",
   });
 }
