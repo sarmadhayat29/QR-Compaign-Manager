@@ -191,24 +191,17 @@ export function labelForTypes(types: readonly QrContentType[]): string {
   return types.map((t) => QR_CONTENT_TYPE_LABELS[t]).join(", ");
 }
 
-export const SELECT_QR_TYPE_EVENT = "vyru:select-qr-type";
+/** Pseudo-template id for starting a QR from scratch (no marketplace preset). */
+export const CUSTOM_TEMPLATE_ID = "custom";
 
-export type SelectQrTypeDetail =
-  | QrContentType
-  | {
-      type: QrContentType;
-      templateId?: string;
-    };
-
-export function openGeneratorWithType(
-  type: QrContentType,
-  templateId?: string,
-) {
-  window.dispatchEvent(
-    new CustomEvent(SELECT_QR_TYPE_EVENT, {
-      detail: templateId ? { type, templateId } : type,
-    }),
-  );
-  const el = document.getElementById("generator");
-  el?.scrollIntoView({ behavior: "smooth", block: "start" });
+/**
+ * Build the route for the dedicated creation experience.
+ * Replaces the previous `window` event bus with plain navigation.
+ */
+export function templateHref(
+  templateId: string,
+  type?: QrContentType,
+): string {
+  const base = `/template/${encodeURIComponent(templateId)}`;
+  return type ? `${base}?type=${type}` : base;
 }

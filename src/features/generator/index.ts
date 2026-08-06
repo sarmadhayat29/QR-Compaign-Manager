@@ -1,8 +1,9 @@
-export { QrGenerator } from "./qr-generator";
+export { TemplateCreator } from "./creator/template-creator";
 export {
   MARKETPLACE_TEMPLATES,
   getMarketplaceTemplate,
-  openGeneratorWithType,
+  templateHref,
+  CUSTOM_TEMPLATE_ID,
   type MarketplaceTemplate,
 } from "./marketplace";
 export { buildQrPayload } from "./payload";

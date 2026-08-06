@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Bot, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { openGeneratorWithType } from "@/features/generator/marketplace";
+import {
+  CUSTOM_TEMPLATE_ID,
+  templateHref,
+} from "@/features/generator/marketplace";
 import { QR_CONTENT_TYPE_LABELS } from "@/features/generator/types";
 import { createAssistantProvider } from "./provider";
 import type {
@@ -17,11 +21,8 @@ import { cn } from "@/lib/utils";
 
 const provider = createAssistantProvider("rules");
 
-function applyRecommendation(rec: QrRecommendation) {
-  openGeneratorWithType(rec.contentType, rec.templateId);
-}
-
 export function AssistantChat({ className }: { className?: string }) {
+  const router = useRouter();
   const [answers, setAnswers] = useState<AssistantAnswers>({});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [question, setQuestion] = useState<AssistantQuestion | null>(null);
@@ -30,6 +31,10 @@ export function AssistantChat({ className }: { className?: string }) {
   );
   const [done, setDone] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
+
+  function applyRecommendation(rec: QrRecommendation) {
+    router.push(templateHref(rec.templateId ?? CUSTOM_TEMPLATE_ID, rec.contentType));
+  }
 
   async function bootstrap() {
     const turn = await Promise.resolve(provider.start());
@@ -77,10 +82,10 @@ export function AssistantChat({ className }: { className?: string }) {
           </span>
           <div>
             <p className="font-heading text-sm font-semibold tracking-tight">
-              QR Assistant
+              QR Strategy Assistant
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Rule-based guide · LLM-ready
+              Rule-based guide · AI-ready
             </p>
           </div>
         </div>
