@@ -29,7 +29,6 @@ import {
   type QrHistoryEntry,
 } from "../history";
 import { buildQrPayload } from "../payload";
-import { PrintPreviews } from "../print-previews";
 import {
   DEFAULT_QR_STYLE,
   emptyFieldsFor,
@@ -382,11 +381,6 @@ export function TemplateCreator({
                   emptyHint={emptyHint}
                   hasError={Boolean(generateError || payloadError)}
                 />
-                {step === 2 ? (
-                  <div className="hidden lg:block">
-                    <PrintPreviews previewUrl={previewUrl} pending={pending} />
-                  </div>
-                ) : null}
               </aside>
 
               <div className="order-2 min-w-0 space-y-5 lg:order-1">
@@ -437,8 +431,6 @@ export function TemplateCreator({
                             fileInputRef.current.value = "";
                         }}
                         onReset={resetDesigner}
-                        previewUrl={previewUrl}
-                        pending={pending}
                       />
                     ) : null}
                     {step === 3 ? (

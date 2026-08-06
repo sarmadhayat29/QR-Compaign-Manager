@@ -2,7 +2,6 @@
 
 import type { RefObject } from "react";
 import { DesignerPanel } from "../../designer-panel";
-import { PrintPreviews } from "../../print-previews";
 import type { QrStyleOptions } from "../../types";
 
 interface StepCustomizeProps {
@@ -18,8 +17,6 @@ interface StepCustomizeProps {
   onLogoSelected: (file: File | undefined) => void;
   onClearLogo: () => void;
   onReset: () => void;
-  previewUrl: string | null;
-  pending: boolean;
 }
 
 export function StepCustomize({
@@ -32,8 +29,6 @@ export function StepCustomize({
   onLogoSelected,
   onClearLogo,
   onReset,
-  previewUrl,
-  pending,
 }: StepCustomizeProps) {
   return (
     <section className="space-y-5" aria-labelledby={headingId}>
@@ -48,9 +43,6 @@ export function StepCustomize({
         onClearLogo={onClearLogo}
         onReset={onReset}
       />
-      <div className="lg:hidden">
-        <PrintPreviews previewUrl={previewUrl} pending={pending} />
-      </div>
     </section>
   );
 }
