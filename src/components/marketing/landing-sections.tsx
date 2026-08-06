@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Bot,
   Download,
@@ -49,12 +50,12 @@ const STEPS = [
   {
     n: "01",
     title: "Pick a template",
-    body: "Browse use cases like Restaurant or Event, then choose a recommended QR type in the wizard.",
+    body: "Browse use cases like Restaurant or Event — each opens a dedicated creation page with the right QR type ready.",
   },
   {
     n: "02",
-    title: "Walk the creation wizard",
-    body: "Information → Designer → Preview → Download. Content and style stay saved between steps.",
+    title: "Information → Customize → Review",
+    body: "Enter content, style the code, and review it. Content and style stay saved between steps.",
   },
   {
     n: "03",
@@ -136,7 +137,7 @@ export function LandingAssistant() {
         <div className="grid gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:items-start lg:gap-14">
           <div className="reveal-on-scroll lg:sticky lg:top-24">
             <p className="mb-3 text-[13px] font-medium tracking-[0.14em] text-brand uppercase">
-              AI QR Assistant
+              QR Strategy Assistant
             </p>
             <h2
               id="assistant-heading"
@@ -147,7 +148,7 @@ export function LandingAssistant() {
             <p className="mt-3 max-w-lg text-muted-foreground text-pretty">
               A conversational guide recommends Menu, WhatsApp, Review, Wi‑Fi,
               and more — with a clear why for each. Powered by a rule engine
-              today, designed to plug in a real LLM later.
+              today, designed to connect to real AI providers later.
             </p>
             <ul className="mt-8 space-y-4">
               {[
@@ -164,7 +165,7 @@ export function LandingAssistant() {
                 {
                   icon: Workflow,
                   title: "One tap to create",
-                  body: "Jump straight into the generator with the right type selected.",
+                  body: "Jump straight into a dedicated creation page with the right type selected.",
                 },
               ].map((item) => (
                 <li key={item.title} className="flex gap-3">
@@ -304,14 +305,14 @@ export function LandingCta() {
               Ready when you are
             </h2>
             <p className="mt-3 text-background/70 text-pretty">
-              Open the generator, encode what you need, and download — no
-              signup wall between you and a scannable code.
+              Pick a template, encode what you need, and download — no signup
+              wall between you and a scannable code.
             </p>
             <div className="mt-8">
               <Button
                 size="lg"
                 className="cta-glow bg-background text-foreground hover:bg-background/90"
-                render={<a href="#generator" />}
+                render={<Link href="/template/custom" />}
               >
                 Create a QR code
               </Button>

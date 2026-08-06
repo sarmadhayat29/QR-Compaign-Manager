@@ -105,9 +105,6 @@ export function AppHeader({ email, agencyName }: AppHeaderProps) {
             <DropdownMenuItem onClick={() => router.push("/settings")}>
               Settings
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push("/settings/team")}>
-              Team
-            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"

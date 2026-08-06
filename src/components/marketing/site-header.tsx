@@ -7,12 +7,11 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "#generator", label: "Generator" },
-  { href: "#templates", label: "Marketplace" },
-  { href: "#features", label: "Features" },
-  { href: "#assistant", label: "Assistant" },
-  { href: "#how", label: "How it works" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/#templates", label: "Marketplace" },
+  { href: "/#features", label: "Features" },
+  { href: "/#assistant", label: "Assistant" },
+  { href: "/#how", label: "How it works" },
+  { href: "/#faq", label: "FAQ" },
 ] as const;
 
 export function SiteHeader({ className }: { className?: string }) {
@@ -56,7 +55,7 @@ export function SiteHeader({ className }: { className?: string }) {
           <Button
             size="sm"
             className="hidden cta-glow sm:inline-flex"
-            render={<a href="#generator" />}
+            render={<Link href="/template/custom" />}
           >
             Create QR
           </Button>

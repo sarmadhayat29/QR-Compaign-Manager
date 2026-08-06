@@ -30,15 +30,18 @@ export default function SignupPage() {
             Save QR codes to your account
           </p>
           <ul className="space-y-2 text-sm text-zinc-400">
-            <li>• Public generator stays free — no account required</li>
-            <li>• Sign up to sync library, favorites, and downloads</li>
-            <li>• Optional agency workspace for client campaigns</li>
+            <li>• Generator stays free — no account required</li>
+            <li>• Sign up to sync your library, favorites, and downloads</li>
+            <li>• Organize codes with folders and tags</li>
           </ul>
         </div>
         <p className="relative text-xs text-zinc-500">
           Just need a file?{" "}
-          <Link href="/#generator" className="text-zinc-300 underline-offset-2 hover:underline">
-            Open the generator
+          <Link
+            href="/template/custom"
+            className="text-zinc-300 underline-offset-2 hover:underline"
+          >
+            Create a QR code
           </Link>
           .
         </p>
@@ -47,9 +50,11 @@ export default function SignupPage() {
       <div className="flex flex-col justify-center px-6 py-12 sm:px-10">
         <div className="mx-auto w-full max-w-sm space-y-6">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Create your agency</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Create your account
+            </h1>
             <p className="text-sm text-muted-foreground">
-              Founders and admins start here. Invite your team after setup.
+              Save and organize the QR codes you create.
             </p>
           </div>
           <Suspense fallback={<Skeleton className="h-80 w-full" />}>

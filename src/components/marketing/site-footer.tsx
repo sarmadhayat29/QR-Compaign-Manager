@@ -4,7 +4,7 @@ import { APP_NAME } from "@/lib/constants";
 import { isSupabaseConfigured } from "@/lib/env";
 
 export function SiteFooter() {
-  const campaignsAvailable = isSupabaseConfigured();
+  const accountsAvailable = isSupabaseConfigured();
   const year = new Date().getFullYear();
 
   return (
@@ -32,22 +32,25 @@ export function SiteFooter() {
           </p>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
             <li>
-              <a href="#generator" className="transition-colors hover:text-foreground">
-                Generator
-              </a>
+              <Link
+                href="/template/custom"
+                className="transition-colors hover:text-foreground"
+              >
+                Create a QR
+              </Link>
             </li>
             <li>
-              <a href="#templates" className="transition-colors hover:text-foreground">
+              <a href="/#templates" className="transition-colors hover:text-foreground">
                 Marketplace
               </a>
             </li>
             <li>
-              <a href="#features" className="transition-colors hover:text-foreground">
+              <a href="/#features" className="transition-colors hover:text-foreground">
                 Features
               </a>
             </li>
             <li>
-              <a href="#assistant" className="transition-colors hover:text-foreground">
+              <a href="/#assistant" className="transition-colors hover:text-foreground">
                 Assistant
               </a>
             </li>
@@ -79,17 +82,17 @@ export function SiteFooter() {
 
         <div>
           <p className="text-xs font-semibold tracking-wide text-foreground uppercase">
-            Workspace
+            Account
           </p>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            {campaignsAvailable ? (
+            {accountsAvailable ? (
               <>
                 <li>
                   <Link
-                    href="/dashboard"
+                    href="/my-qr"
                     className="transition-colors hover:text-foreground"
                   >
-                    Campaign dashboard
+                    Your QR library
                   </Link>
                 </li>
                 <li>
@@ -103,8 +106,8 @@ export function SiteFooter() {
               </>
             ) : (
               <li className="max-w-[16rem] text-pretty">
-                Campaign Manager is optional and stays out of the way until you
-                connect Supabase.
+                Accounts and the saved QR library are optional — enabled once
+                Supabase is connected.
               </li>
             )}
           </ul>

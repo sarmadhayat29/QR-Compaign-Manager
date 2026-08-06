@@ -10,6 +10,7 @@ import {
 } from "@/features/library/actions";
 import { getOptionalWorkspace } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
+import { CAMPAIGN_MANAGER_ENABLED } from "@/lib/features";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,10 @@ export default async function DashboardOverviewPage() {
     archived: 0,
   };
   let loadError: string | null = null;
-  const workspace = configured ? await getOptionalWorkspace() : null;
+  const workspace =
+    CAMPAIGN_MANAGER_ENABLED && configured
+      ? await getOptionalWorkspace()
+      : null;
 
   const recentResult = configured
     ? await listSavedQrCodesAction({ limit: 6, archived: "active" })
@@ -78,7 +82,7 @@ export default async function DashboardOverviewPage() {
             <Button variant="outline" render={<Link href="/my-qr" />}>
               Open library
             </Button>
-            <Button render={<Link href="/#generator" />}>Create QR</Button>
+            <Button render={<Link href="/template/custom" />}>Create QR</Button>
           </div>
         }
       />
@@ -191,7 +195,7 @@ export default async function DashboardOverviewPage() {
         </section>
       </div>
 
-      {workspace ? (
+      {CAMPAIGN_MANAGER_ENABLED && workspace ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Campaign Manager</CardTitle>
@@ -209,21 +213,6 @@ export default async function DashboardOverviewPage() {
             </Button>
             <Button variant="outline" render={<Link href="/reports" />}>
               Reports
-            </Button>
-          </CardContent>
-        </Card>
-      ) : configured ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Need client campaigns?</CardTitle>
-            <CardDescription>
-              Optional agency workspace unlocks dynamic short links, health
-              checks, and client reports.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" render={<Link href="/onboarding" />}>
-              Set up workspace
             </Button>
           </CardContent>
         </Card>

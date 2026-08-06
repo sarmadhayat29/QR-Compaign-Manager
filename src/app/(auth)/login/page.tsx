@@ -27,17 +27,20 @@ export default function LoginPage() {
         </Link>
         <div className="relative space-y-3">
           <p className="text-2xl font-semibold tracking-tight">
-            Sign in for Campaign Manager
+            Welcome back
           </p>
           <p className="max-w-md text-sm text-zinc-400">
-            {APP_TAGLINE} The public generator stays free — this workspace is
-            for teams tracking dynamic campaigns.
+            {APP_TAGLINE} Sign in to open your saved QR library — the generator
+            stays free without an account.
           </p>
         </div>
         <p className="relative text-xs text-zinc-500">
-          Need a static code only?{" "}
-          <Link href="/#generator" className="text-zinc-300 underline-offset-2 hover:underline">
-            Open the generator
+          Just need a file?{" "}
+          <Link
+            href="/template/custom"
+            className="text-zinc-300 underline-offset-2 hover:underline"
+          >
+            Create a QR code
           </Link>
           .
         </p>
@@ -48,7 +51,7 @@ export default function LoginPage() {
           <div className="space-y-1">
             <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
             <p className="text-sm text-muted-foreground">
-              Access your agency workspace and campaign dashboard.
+              Access your saved QR codes and library.
             </p>
           </div>
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>

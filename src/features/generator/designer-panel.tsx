@@ -31,6 +31,7 @@ import {
 } from "./types";
 
 interface DesignerPanelProps {
+  headingId?: string;
   style: QrStyleOptions;
   logoDataUrl: string | null;
   fileInputRef: RefObject<HTMLInputElement | null>;
@@ -132,6 +133,7 @@ function Section({
 }
 
 export function DesignerPanel({
+  headingId = "wizard-step-2-title",
   style,
   logoDataUrl,
   fileInputRef,
@@ -145,12 +147,12 @@ export function DesignerPanel({
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3
-            id="wizard-step-2-title"
-            className="font-heading text-lg font-semibold tracking-tight"
+          <h2
+            id={headingId}
+            className="font-heading text-xl font-semibold tracking-tight"
           >
-            Designer
-          </h3>
+            Customize
+          </h2>
           <p className="mt-1 text-sm text-muted-foreground text-pretty">
             Colors, modules, eyes, frames, and print mockups — every change
             updates the live preview instantly.

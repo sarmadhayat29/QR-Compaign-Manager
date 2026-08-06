@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
-import type { Agency, AgencyMember, MemberRole, PlanTier } from "@/types";
+import type { Agency, AgencyMember, MemberRole } from "@/types";
 
 export interface WorkspaceContext {
   userId: string;
@@ -67,8 +67,4 @@ export function canDeleteCampaigns(role: MemberRole): boolean {
 
 export function canManageTeam(role: MemberRole): boolean {
   return role === "admin";
-}
-
-export function getPlanTier(agency: Agency): PlanTier {
-  return agency.plan;
 }
