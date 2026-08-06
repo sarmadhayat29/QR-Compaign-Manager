@@ -17,6 +17,7 @@ import {
   ChartColumn,
 } from "lucide-react";
 import { APP_NAME } from "@/lib/constants";
+import { CAMPAIGN_MANAGER_ENABLED } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 const libraryNav = [
@@ -117,28 +118,30 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
           ))}
         </div>
 
-        <div className="space-y-1">
-          <p className="px-2.5 pb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-            Workspace
-          </p>
-          {workspaceNav.map((item) => (
-            <NavLink
-              key={item.href}
-              {...item}
-              pathname={pathname}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </div>
+        {CAMPAIGN_MANAGER_ENABLED ? (
+          <div className="space-y-1">
+            <p className="px-2.5 pb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+              Workspace
+            </p>
+            {workspaceNav.map((item) => (
+              <NavLink
+                key={item.href}
+                {...item}
+                pathname={pathname}
+                onNavigate={onNavigate}
+              />
+            ))}
+          </div>
+        ) : null}
       </nav>
 
       <div className="border-t border-sidebar-border p-3">
         <Link
-          href="/#generator"
+          href="/template/custom"
           onClick={onNavigate}
           className="flex items-center justify-center rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-medium transition-colors hover:bg-muted"
         >
-          Open public generator
+          Create a QR code
         </Link>
       </div>
     </aside>

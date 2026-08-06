@@ -23,7 +23,7 @@ type FormValues = z.infer<typeof schema>;
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = sanitizeNextPath(searchParams.get("next"));
+  const next = sanitizeNextPath(searchParams.get("next"), "/my-qr");
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -60,12 +60,12 @@ export function LoginForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="email">Work email</Label>
+        <Label htmlFor="email">Email</Label>
         <Input
           id="email"
           type="email"
           autoComplete="email"
-          placeholder="you@agency.com"
+          placeholder="you@example.com"
           {...register("email")}
         />
         {errors.email ? (
@@ -74,15 +74,7 @@ export function LoginForm() {
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <Label htmlFor="password">Password</Label>
-          <Link
-            href="/forgot-password"
-            className="text-xs text-muted-foreground hover:text-foreground"
-          >
-            Forgot password?
-          </Link>
-        </div>
+        <Label htmlFor="password">Password</Label>
         <Input
           id="password"
           type="password"
@@ -105,7 +97,7 @@ export function LoginForm() {
       </Button>
 
       <p className="text-center text-sm text-muted-foreground">
-        New agency?{" "}
+        New here?{" "}
         <Link href="/signup" className="font-medium text-foreground hover:underline">
           Create an account
         </Link>
