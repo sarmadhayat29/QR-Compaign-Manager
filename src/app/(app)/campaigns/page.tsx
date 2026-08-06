@@ -42,7 +42,7 @@ export default async function CampaignsPage() {
         title="Campaigns"
         description="Create, organize, and monitor dynamic QR campaigns across clients."
         actions={
-          <Button render={<Link href="/campaigns/new" />}>New campaign</Button>
+          <Button nativeButton={false} render={<Link href="/campaigns/new" />}>New campaign</Button>
         }
       />
 
@@ -57,7 +57,7 @@ export default async function CampaignsPage() {
           title="No campaigns yet"
           description="Dynamic QR campaigns let you edit destinations anytime and track performance after print."
           action={
-            <Button render={<Link href="/campaigns/new" />}>
+            <Button nativeButton={false} render={<Link href="/campaigns/new" />}>
               Create first campaign
             </Button>
           }

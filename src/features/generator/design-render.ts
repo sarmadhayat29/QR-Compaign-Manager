@@ -8,18 +8,6 @@ function isFinderCell(row: number, col: number, size: number): boolean {
   return inTL || inTR || inBL;
 }
 
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  addRoundRect(ctx, x, y, w, h, r);
-  ctx.closePath();
-}
-
 function addRoundRect(
   ctx: CanvasRenderingContext2D,
   x: number,

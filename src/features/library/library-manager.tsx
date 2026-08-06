@@ -195,7 +195,7 @@ export function LibraryManager({
             <FolderPlus className="size-3.5" />
             New folder
           </Button>
-          <Button size="sm" render={<Link href="/#generator" />}>
+          <Button size="sm" nativeButton={false} render={<Link href="/#generator" />}>
             Create QR
           </Button>
         </div>

@@ -79,7 +79,7 @@ export function SmartRecommendationsPanel({
                 size="sm"
                 variant="outline"
                 className="mt-3"
-                render={<Link href={`/campaigns/${rec.campaign_id}`} />}
+                nativeButton={false} render={<Link href={`/campaigns/${rec.campaign_id}`} />}
               >
                 {rec.action_label}
               </Button>

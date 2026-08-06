@@ -87,7 +87,7 @@ export default async function CampaignDetailPage({
         actions={
           <div className="flex flex-wrap gap-2">
             <RunHealthCheckButton campaignId={id} />
-            <Button variant="outline" render={<Link href={`/campaigns/${id}/edit`} />}>
+            <Button variant="outline" nativeButton={false} render={<Link href={`/campaigns/${id}/edit`} />}>
               Edit
             </Button>
             <DeleteCampaignButton campaignId={id} />

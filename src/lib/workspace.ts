@@ -41,15 +41,20 @@ export async function requireWorkspace(): Promise<WorkspaceContext> {
     throw new Error("Agency not found.");
   }
 
-  const { agencies: _agencies, ...member } = membership as AgencyMember & {
-    agencies: unknown;
+  const member: AgencyMember = {
+    id: membership.id,
+    agency_id: membership.agency_id,
+    user_id: membership.user_id,
+    role: membership.role,
+    display_name: membership.display_name,
+    created_at: membership.created_at,
   };
 
   return {
     userId: user.id,
     email: user.email ?? null,
     agency: agency as Agency,
-    membership: member as AgencyMember,
+    membership: member,
   };
 }
 

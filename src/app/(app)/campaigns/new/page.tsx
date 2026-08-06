@@ -37,7 +37,7 @@ export default async function NewCampaignPage({
           title="Add a client first"
           description="Campaigns belong to a client workspace."
           action={
-            <Button render={<Link href="/clients/new" />}>Add client</Button>
+            <Button nativeButton={false} render={<Link href="/clients/new" />}>Add client</Button>
           }
         />
       ) : (

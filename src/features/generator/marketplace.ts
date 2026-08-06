@@ -12,7 +12,6 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import {
-  QR_CONTENT_TYPE_LABELS,
   type QrContentType,
 } from "./types";
 
@@ -185,10 +184,6 @@ export function getMarketplaceTemplate(
   id: string,
 ): MarketplaceTemplate | undefined {
   return MARKETPLACE_TEMPLATES.find((t) => t.id === id);
-}
-
-export function labelForTypes(types: readonly QrContentType[]): string {
-  return types.map((t) => QR_CONTENT_TYPE_LABELS[t]).join(", ");
 }
 
 /** Pseudo-template id for starting a QR from scratch (no marketplace preset). */

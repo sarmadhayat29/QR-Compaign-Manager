@@ -30,7 +30,7 @@ export default async function SettingsPage() {
             <CardDescription>Your profile details.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Button variant="outline" render={<Link href="/profile" />}>
+            <Button variant="outline" nativeButton={false} render={<Link href="/profile" />}>
               Edit profile
             </Button>
           </CardContent>
@@ -45,10 +45,10 @@ export default async function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Button variant="outline" render={<Link href="/my-qr" />}>
+            <Button variant="outline" nativeButton={false} render={<Link href="/my-qr" />}>
               My QR Codes
             </Button>
-            <Button variant="outline" render={<Link href="/favorites" />}>
+            <Button variant="outline" nativeButton={false} render={<Link href="/favorites" />}>
               Favorites
             </Button>
           </CardContent>
@@ -69,15 +69,15 @@ export default async function SettingsPage() {
             <CardContent className="space-y-3 text-sm text-muted-foreground">
               {workspace ? (
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" render={<Link href="/settings/team" />}>
+                  <Button variant="outline" nativeButton={false} render={<Link href="/settings/team" />}>
                     Team
                   </Button>
-                  <Button variant="outline" render={<Link href="/campaigns" />}>
+                  <Button variant="outline" nativeButton={false} render={<Link href="/campaigns" />}>
                     Campaigns
                   </Button>
                 </div>
               ) : (
-                <Button variant="outline" render={<Link href="/onboarding" />}>
+                <Button variant="outline" nativeButton={false} render={<Link href="/onboarding" />}>
                   Set up workspace
                 </Button>
               )}

@@ -389,28 +389,6 @@ export async function createFolderAction(
   }
 }
 
-export async function deleteFolderAction(id: string): Promise<ActionResult> {
-  try {
-    const user = await requireUser();
-    const supabase = await createClient();
-    await supabase
-      .from("saved_qr_codes")
-      .update({ folder_id: null, updated_at: new Date().toISOString() })
-      .eq("user_id", user.id)
-      .eq("folder_id", id);
-    const { error } = await supabase
-      .from("library_folders")
-      .delete()
-      .eq("id", id)
-      .eq("user_id", user.id);
-    if (error) return { ok: false, error: error.message };
-    revalidateLibrary();
-    return { ok: true, data: undefined };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Unauthorized" };
-  }
-}
-
 export async function listAllTagsAction(): Promise<ActionResult<string[]>> {
   try {
     const user = await requireUser();

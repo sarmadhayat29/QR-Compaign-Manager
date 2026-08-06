@@ -79,10 +79,16 @@ export default async function DashboardOverviewPage() {
         description="Library health, recent activity, and quick access to your QR codes."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" render={<Link href="/my-qr" />}>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/my-qr" />}
+            >
               Open library
             </Button>
-            <Button render={<Link href="/template/custom" />}>Create QR</Button>
+            <Button nativeButton={false} render={<Link href="/template/custom" />}>
+              Create QR
+            </Button>
           </div>
         }
       />
@@ -119,7 +125,12 @@ export default async function DashboardOverviewPage() {
                 Latest saves in your library.
               </p>
             </div>
-            <Button variant="outline" size="sm" render={<Link href="/recent" />}>
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href="/recent" />}
+            >
               View all
             </Button>
           </div>
@@ -205,13 +216,25 @@ export default async function DashboardOverviewPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Button variant="outline" render={<Link href="/campaigns" />}>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/campaigns" />}
+            >
               Campaigns
             </Button>
-            <Button variant="outline" render={<Link href="/clients" />}>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/clients" />}
+            >
               Clients
             </Button>
-            <Button variant="outline" render={<Link href="/reports" />}>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/reports" />}
+            >
               Reports
             </Button>
           </CardContent>

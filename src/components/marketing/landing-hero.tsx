@@ -100,6 +100,7 @@ export function LandingHero() {
             <Button
               size="lg"
               className="cta-glow"
+              nativeButton={false}
               render={<a href="#templates" />}
             >
               Browse templates

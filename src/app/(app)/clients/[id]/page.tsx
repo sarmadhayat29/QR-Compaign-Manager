@@ -29,10 +29,10 @@ export default async function ClientDetailPage({
         description={client.website ?? "Client workspace"}
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" render={<Link href={`/clients/${id}/edit`} />}>
+            <Button variant="outline" nativeButton={false} render={<Link href={`/clients/${id}/edit`} />}>
               Edit
             </Button>
-            <Button render={<Link href={`/campaigns/new?client=${id}`} />}>
+            <Button nativeButton={false} render={<Link href={`/campaigns/new?client=${id}`} />}>
               New campaign
             </Button>
             <DeleteClientButton clientId={id} />

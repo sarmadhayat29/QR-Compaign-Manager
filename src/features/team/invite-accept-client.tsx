@@ -75,6 +75,7 @@ export function InviteAcceptClient({
         ) : (
           <div className="flex flex-col gap-2">
             <Button
+              nativeButton={false}
               render={
                 <Link
                   href={`/signup?invite=${token}${email ? `&email=${encodeURIComponent(email)}` : ""}`}
@@ -85,7 +86,7 @@ export function InviteAcceptClient({
             </Button>
             <Button
               variant="outline"
-              render={<Link href={`/login?next=/invite/${token}`} />}
+              nativeButton={false} render={<Link href={`/login?next=/invite/${token}`} />}
             >
               Sign in to accept
             </Button>

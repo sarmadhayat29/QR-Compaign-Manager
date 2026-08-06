@@ -212,15 +212,3 @@ export function runRuleEngine(answers: AssistantAnswers): QrRecommendation[] {
     };
   });
 }
-
-/** Summarize answers for assistant chat copy */
-export function summarizeAnswers(answers: AssistantAnswers): string {
-  const parts: string[] = [];
-  if (answers.business) parts.push(`business=${answers.business}`);
-  if (answers.action) parts.push(`action=${answers.action}`);
-  if (answers.goal) parts.push(`goal=${answers.goal}`);
-  if (answers.location) parts.push(`location=${answers.location}`);
-  if (answers.reviews) parts.push(`reviews=${answers.reviews}`);
-  if (answers.whatsapp) parts.push(`whatsapp=${answers.whatsapp}`);
-  return parts.join(", ");
-}

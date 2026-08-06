@@ -48,7 +48,6 @@ export async function buildReportPdf(input: ReportPdfInput): Promise<Uint8Array>
   let y = 752;
   const left = 48;
   const width = 516;
-  const lineHeight = 14;
 
   const ensureSpace = (needed: number) => {
     if (y - needed < 48) {

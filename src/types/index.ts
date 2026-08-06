@@ -65,23 +65,6 @@ export interface Campaign {
   updated_at: string;
 }
 
-export interface Scan {
-  id: string;
-  campaign_id: string;
-  agency_id: string;
-  scanned_at: string;
-  visitor_hash: string | null;
-  country: string | null;
-  city: string | null;
-  device_type: string | null;
-  os: string | null;
-  browser: string | null;
-  user_agent: string | null;
-  referrer: string | null;
-  success: boolean;
-  error_message: string | null;
-}
-
 export interface Report {
   id: string;
   agency_id: string;
@@ -103,14 +86,4 @@ export interface InsightRecommendation {
   detail: string;
   campaign_id?: string;
   action_label?: string;
-}
-
-export interface DashboardStats {
-  totalClients: number;
-  totalCampaigns: number;
-  liveCampaigns: number;
-  needsAttention: number;
-  scansThisWeek: number;
-  scansLastWeek: number;
-  uniqueScannersThisWeek: number;
 }

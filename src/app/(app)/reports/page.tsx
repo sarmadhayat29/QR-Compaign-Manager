@@ -44,7 +44,7 @@ export default async function ReportsPage() {
         title="Reports"
         description="Client-ready executive summaries, health alerts, and next actions — without spreadsheet scrambling."
         actions={
-          <Button render={<Link href="/reports/new" />}>New report</Button>
+          <Button nativeButton={false} render={<Link href="/reports/new" />}>New report</Button>
         }
       />
 
@@ -67,7 +67,7 @@ export default async function ReportsPage() {
           title="No reports yet"
           description="Generate a weekly report for a client or the whole agency in under a minute."
           action={
-            <Button render={<Link href="/reports/new" />}>Generate first report</Button>
+            <Button nativeButton={false} render={<Link href="/reports/new" />}>Generate first report</Button>
           }
         />
       ) : (

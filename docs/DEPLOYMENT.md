@@ -22,7 +22,13 @@ supabase/migrations/005_health_check_insert.sql
 supabase/migrations/006_shared_report_fn.sql
 supabase/migrations/007_user_qr_library.sql
 supabase/migrations/008_library_management.sql
+supabase/migrations/009_schema_hardening.sql
+supabase/migrations/010_consolidated_schema_sync.sql
 ```
+
+If the database was created before the personal library (007/008) and you see
+`Could not find the table 'public.saved_qr_codes'`, run **010** alone in the SQL
+Editor — it is idempotent and creates the missing personal-library schema.
 
 3. Auth settings (recommended for launch):
    - Site URL: your Vercel URL

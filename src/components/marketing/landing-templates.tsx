@@ -101,6 +101,7 @@ function TemplateCard({ template }: { template: MarketplaceTemplate }) {
 
           <Button
             className="w-full justify-between"
+            nativeButton={false}
             render={
               <Link
                 href={templateHref(

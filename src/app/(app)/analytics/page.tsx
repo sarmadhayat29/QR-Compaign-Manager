@@ -71,10 +71,10 @@ export default async function AgencyAnalyticsPage() {
         description="Agency-wide scan patterns, campaign rankings, and actionable recommendations."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" render={<Link href="/campaigns" />}>
+            <Button variant="outline" nativeButton={false} render={<Link href="/campaigns" />}>
               Campaigns
             </Button>
-            <Button render={<Link href="/reports/new" />}>New report</Button>
+            <Button nativeButton={false} render={<Link href="/reports/new" />}>New report</Button>
           </div>
         }
       />
@@ -89,7 +89,7 @@ export default async function AgencyAnalyticsPage() {
           title="No campaigns yet"
           description="Create a dynamic campaign to start collecting scans and recommendations."
           action={
-            <Button render={<Link href="/campaigns/new" />}>New campaign</Button>
+            <Button nativeButton={false} render={<Link href="/campaigns/new" />}>New campaign</Button>
           }
         />
       ) : null}

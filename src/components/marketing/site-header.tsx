@@ -55,19 +55,19 @@ export function SiteHeader({ className }: { className?: string }) {
           <Button
             size="sm"
             className="hidden cta-glow sm:inline-flex"
-            render={<Link href="/template/custom" />}
+            nativeButton={false} render={<Link href="/template/custom" />}
           >
             Create QR
           </Button>
           {campaignsAvailable ? (
             <>
-              <Button variant="ghost" size="sm" render={<Link href="/login" />}>
+              <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/login" />}>
                 Log in
               </Button>
-              <Button variant="outline" size="sm" render={<Link href="/signup" />}>
+              <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/signup" />}>
                 Sign up
               </Button>
-              <Button variant="ghost" size="sm" render={<Link href="/dashboard" />}>
+              <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/dashboard" />}>
                 Dashboard
               </Button>
             </>

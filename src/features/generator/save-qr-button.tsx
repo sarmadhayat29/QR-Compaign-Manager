@@ -70,7 +70,7 @@ export function SaveQrButton({
         variant="outline"
         size="lg"
         className="w-full sm:w-auto"
-        render={<Link href="/login?next=/my-qr" />}
+        nativeButton={false} render={<Link href="/login?next=/my-qr" />}
       >
         <BookmarkPlus className="size-3.5" />
         Sign in to save

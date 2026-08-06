@@ -39,10 +39,10 @@ export default async function ReportDetailPage({
         description="Review, download PDF, or share a private client link."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button render={<Link href={`/api/reports/${id}/pdf`} />}>
+            <Button nativeButton={false} render={<Link href={`/api/reports/${id}/pdf`} />}>
               Download PDF
             </Button>
-            <Button variant="outline" render={<Link href="/reports" />}>
+            <Button variant="outline" nativeButton={false} render={<Link href="/reports" />}>
               All reports
             </Button>
             <DeleteReportButton reportId={id} />

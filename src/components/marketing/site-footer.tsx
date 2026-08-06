@@ -40,19 +40,19 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <a href="/#templates" className="transition-colors hover:text-foreground">
+              <Link href="/#templates" className="transition-colors hover:text-foreground">
                 Marketplace
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/#features" className="transition-colors hover:text-foreground">
+              <Link href="/#features" className="transition-colors hover:text-foreground">
                 Features
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/#assistant" className="transition-colors hover:text-foreground">
+              <Link href="/#assistant" className="transition-colors hover:text-foreground">
                 Assistant
-              </a>
+              </Link>
             </li>
           </ul>
         </div>

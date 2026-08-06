@@ -38,7 +38,7 @@ export default async function ClientsPage() {
         title="Clients"
         description="Organize every client workspace your agency manages."
         actions={
-          <Button render={<Link href="/clients/new" />}>Add client</Button>
+          <Button nativeButton={false} render={<Link href="/clients/new" />}>Add client</Button>
         }
       />
 
@@ -53,7 +53,7 @@ export default async function ClientsPage() {
           title="No clients yet"
           description="Add your first client to start grouping campaigns, reports, and health alerts."
           action={
-            <Button render={<Link href="/clients/new" />}>Add client</Button>
+            <Button nativeButton={false} render={<Link href="/clients/new" />}>Add client</Button>
           }
         />
       ) : (

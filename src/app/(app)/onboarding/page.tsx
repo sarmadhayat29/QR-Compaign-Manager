@@ -69,7 +69,7 @@ export default async function OnboardingPage() {
           description="Optional. Your personal QR library already works — create a workspace only if you need clients, dynamic QR, and reports."
         />
         <CreateWorkspaceForm fullName={fullName} />
-        <Button variant="outline" render={<Link href="/dashboard" />}>
+        <Button variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>
           Back to overview
         </Button>
       </div>
@@ -132,7 +132,7 @@ export default async function OnboardingPage() {
                 <CardDescription>{step.body}</CardDescription>
               </div>
               {!step.done ? (
-                <Button size="sm" variant="outline" render={<Link href={step.href} />}>
+                <Button size="sm" variant="outline" nativeButton={false} render={<Link href={step.href} />}>
                   Continue
                 </Button>
               ) : null}
@@ -146,7 +146,7 @@ export default async function OnboardingPage() {
           <p className="text-sm text-muted-foreground">
             Tip: set a campaign to Live, then open its /r/… link to record a test scan.
           </p>
-          <Button variant="outline" render={<Link href="/dashboard" />}>
+          <Button variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>
             Go to dashboard
           </Button>
         </CardContent>

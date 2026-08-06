@@ -64,7 +64,7 @@ export default async function PublicSharePage({
           <Button
             size="sm"
             variant="outline"
-            render={<Link href={`/api/share/${token}/pdf`} />}
+            nativeButton={false} render={<Link href={`/api/share/${token}/pdf`} />}
           >
             <Download className="size-4" />
             Download PDF

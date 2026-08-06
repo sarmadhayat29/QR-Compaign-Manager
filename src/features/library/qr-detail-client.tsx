@@ -67,7 +67,7 @@ export function QrDetailClient({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" render={<Link href="/my-qr" />}>
+        <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/my-qr" />}>
           <ArrowLeft className="size-3.5" />
           Back to library
         </Button>

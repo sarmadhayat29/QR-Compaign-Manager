@@ -35,9 +35,7 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isAuthRoute =
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/signup") ||
-    pathname.startsWith("/forgot-password");
+    pathname.startsWith("/login") || pathname.startsWith("/signup");
   const isProtected =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/onboarding") ||
@@ -45,7 +43,6 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/campaigns") ||
     pathname.startsWith("/reports") ||
     pathname.startsWith("/settings") ||
-    pathname.startsWith("/team") ||
     pathname.startsWith("/analytics") ||
     pathname.startsWith("/my-qr") ||
     pathname.startsWith("/favorites") ||

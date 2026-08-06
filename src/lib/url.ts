@@ -45,7 +45,13 @@ function isBlockedIPv4(parts: [number, number, number, number]): boolean {
  * IPv6 private/link-local forms. Also blocks decimal/hex IPv4 encodings.
  */
 export function isBlockedHost(hostname: string): boolean {
-  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  let host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+
+  // IPv4-mapped IPv6 (::ffff:127.0.0.1) → check the embedded IPv4
+  const v4Mapped = host.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i);
+  if (v4Mapped) {
+    host = v4Mapped[1];
+  }
 
   if (
     host === "localhost" ||

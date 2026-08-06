@@ -312,7 +312,7 @@ export function LandingCta() {
               <Button
                 size="lg"
                 className="cta-glow bg-background text-foreground hover:bg-background/90"
-                render={<Link href="/template/custom" />}
+                nativeButton={false} render={<Link href="/template/custom" />}
               >
                 Create a QR code
               </Button>

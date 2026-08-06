@@ -26,9 +26,16 @@ describe("isBlockedHost", () => {
     expect(isBlockedHost("3232235777")).toBe(true); // 192.168.1.1
   });
 
+  it("blocks IPv4-mapped IPv6 loopback and private addresses", () => {
+    expect(isBlockedHost("::ffff:127.0.0.1")).toBe(true);
+    expect(isBlockedHost("[::ffff:192.168.1.1]")).toBe(true);
+    expect(isBlockedHost("::ffff:10.0.0.1")).toBe(true);
+  });
+
   it("allows public hosts", () => {
     expect(isBlockedHost("example.com")).toBe(false);
     expect(isBlockedHost("8.8.8.8")).toBe(false);
+    expect(isBlockedHost("::ffff:8.8.8.8")).toBe(false);
   });
 });
 
