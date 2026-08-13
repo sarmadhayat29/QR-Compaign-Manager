@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { assertWithinLimit } from "@/lib/plans";
-import { randomShortCode } from "@/lib/slug";
+import { allocateUniqueShortCode } from "@/lib/short-code";
 import { validateDestinationUrl } from "@/lib/url";
 import {
   canDeleteCampaigns,
@@ -15,21 +15,6 @@ import type { Campaign, CampaignStatus, CampaignType } from "@/types";
 export type ActionResult<T = void> =
   | { ok: true; data: T }
   | { ok: false; error: string };
-
-async function uniqueShortCode(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-): Promise<string> {
-  for (let i = 0; i < 8; i += 1) {
-    const code = randomShortCode(8);
-    const { data } = await supabase
-      .from("campaigns")
-      .select("id")
-      .eq("short_code", code)
-      .maybeSingle();
-    if (!data) return code;
-  }
-  return randomShortCode(12);
-}
 
 export async function listCampaigns(filters?: {
   clientId?: string;
@@ -148,7 +133,7 @@ export async function createCampaignAction(input: {
     assertWithinLimit(ctx.agency.plan, "campaigns", count ?? 0);
 
     const status = input.status ?? "draft";
-    const shortCode = await uniqueShortCode(supabase);
+    const shortCode = await allocateUniqueShortCode();
 
     const { data, error } = await supabase
       .from("campaigns")

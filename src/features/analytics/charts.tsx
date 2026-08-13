@@ -47,7 +47,14 @@ export function ScansTrendChart({
       </CardHeader>
       <CardContent>
         {hasData ? (
-          <div className="h-56 w-full">
+          <div
+            className="h-56 w-full"
+            role="img"
+            aria-label={`Scan trend. ${data
+              .filter((d) => d.scans > 0)
+              .map((d) => `${d.date}: ${d.scans} scans, ${d.uniques} unique`)
+              .join(". ") || "No scans in this period."}`}
+          >
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
@@ -119,28 +126,42 @@ export function BreakdownBarChart({
       </CardHeader>
       <CardContent>
         {data.length > 0 ? (
-          <div className="h-52 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} layout="vertical" margin={{ left: 8, right: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                <YAxis
-                  type="category"
-                  dataKey="label"
-                  width={72}
-                  tick={{ fontSize: 11 }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 8,
-                    border: "1px solid var(--border)",
-                    background: "var(--card)",
-                    fontSize: 12,
-                  }}
-                />
-                <Bar dataKey="value" name="Scans" radius={[0, 4, 4, 0]} fill="currentColor" />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="w-full">
+            <div
+              className="h-52 w-full"
+              role="img"
+              aria-label={`${title}: ${data.map((d) => `${d.label} ${d.value}`).join(", ")}`}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data} layout="vertical" margin={{ left: 8, right: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <YAxis
+                    type="category"
+                    dataKey="label"
+                    width={72}
+                    tick={{ fontSize: 11 }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: 8,
+                      border: "1px solid var(--border)",
+                      background: "var(--card)",
+                      fontSize: 12,
+                    }}
+                  />
+                  <Bar dataKey="value" name="Scans" radius={[0, 4, 4, 0]} fill="currentColor" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+              {data.map((item) => (
+                <li key={item.label} className="flex justify-between gap-2">
+                  <span className="truncate">{item.label}</span>
+                  <span className="tabular-nums">{item.value}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : (
           <div className="flex h-52 items-center justify-center rounded-lg border border-dashed border-border text-sm text-muted-foreground">
@@ -169,40 +190,47 @@ export function BreakdownPieChart({
       </CardHeader>
       <CardContent>
         {data.length > 0 ? (
-          <div className="h-52 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={data}
-                  dataKey="value"
-                  nameKey="label"
-                  innerRadius={45}
-                  outerRadius={70}
-                  paddingAngle={2}
-                >
-                  {data.map((_, index) => (
-                    <Cell
-                      key={index}
-                      fill={CHART_COLORS[index % CHART_COLORS.length]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 8,
-                    border: "1px solid var(--border)",
-                    background: "var(--card)",
-                    fontSize: 12,
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+          <div className="w-full">
+            <div
+              className="h-52 w-full"
+              role="img"
+              aria-label={`${title}: ${data.map((d) => `${d.label} ${d.value}`).join(", ")}`}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={data}
+                    dataKey="value"
+                    nameKey="label"
+                    innerRadius={45}
+                    outerRadius={70}
+                    paddingAngle={2}
+                  >
+                    {data.map((_, index) => (
+                      <Cell
+                        key={index}
+                        fill={CHART_COLORS[index % CHART_COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: 8,
+                      border: "1px solid var(--border)",
+                      background: "var(--card)",
+                      fontSize: 12,
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
             <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               {data.map((item, i) => (
                 <li key={item.label} className="flex items-center gap-1.5">
                   <span
                     className="size-2 rounded-full"
                     style={{ background: CHART_COLORS[i % CHART_COLORS.length] }}
+                    aria-hidden
                   />
                   {item.label} ({item.value})
                 </li>

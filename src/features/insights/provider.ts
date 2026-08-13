@@ -1,9 +1,5 @@
 import type { Campaign, InsightRecommendation } from "@/types";
 
-/**
- * InsightsProvider — pluggable interface for future LLM providers.
- * MVP uses RuleBasedInsightsProvider only (zero API cost).
- */
 export interface InsightsContext {
   campaigns: Campaign[];
   scansThisWeek: number;
@@ -17,17 +13,12 @@ export interface InsightsResult {
   provider: string;
 }
 
-export interface InsightsProvider {
-  readonly id: string;
-  generate(context: InsightsContext): Promise<InsightsResult>;
-}
-
 function pctChange(current: number, previous: number): number | null {
   if (previous === 0) return current === 0 ? 0 : null;
   return Math.round(((current - previous) / previous) * 100);
 }
 
-export class RuleBasedInsightsProvider implements InsightsProvider {
+export class RuleBasedInsightsProvider {
   readonly id = "rules-v1";
 
   async generate(context: InsightsContext): Promise<InsightsResult> {
@@ -155,13 +146,3 @@ export class RuleBasedInsightsProvider implements InsightsProvider {
   }
 }
 
-let activeProvider: InsightsProvider = new RuleBasedInsightsProvider();
-
-export function getInsightsProvider(): InsightsProvider {
-  return activeProvider;
-}
-
-/** Swap in an LLM provider later without changing call sites. */
-export function setInsightsProvider(provider: InsightsProvider) {
-  activeProvider = provider;
-}

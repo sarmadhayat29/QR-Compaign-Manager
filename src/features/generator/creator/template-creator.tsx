@@ -49,6 +49,9 @@ import { StepInformation } from "./steps/step-information";
 import { StepCustomize } from "./steps/step-customize";
 import { StepReview } from "./steps/step-review";
 import { StepDownload, type BusyAction } from "./steps/step-download";
+import type { SavedQrCode } from "@/features/library/types";
+import { encodedQrPayload, type QrKind } from "@/lib/qr";
+import { randomShortCode } from "@/lib/slug";
 
 interface TemplateCreatorProps {
   initialType: QrContentType;
@@ -87,6 +90,9 @@ export function TemplateCreator({
   const [copied, setCopied] = useState(false);
   const [busyAction, setBusyAction] = useState<BusyAction>(null);
   const [history, setHistory] = useState<QrHistoryEntry[]>([]);
+  const [qrKind, setQrKind] = useState<QrKind>("static");
+  const [shortCode, setShortCode] = useState<string | null>(null);
+  const [savedDynamic, setSavedDynamic] = useState<SavedQrCode | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const stepPanelRef = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
@@ -99,8 +105,16 @@ export function TemplateCreator({
   }, []);
 
   const payload = buildQrPayload(type, fields as never);
-  const content = payload.content;
+  const destinationContent = payload.content;
   const validationError = payload.error;
+  const encoded = encodedQrPayload(qrKind, destinationContent, shortCode);
+  const content =
+    qrKind === "dynamic" && savedDynamic?.payload
+      ? savedDynamic.payload
+      : qrKind === "dynamic" && !destinationContent
+        ? ""
+        : encoded;
+  const infoValid = Boolean(destinationContent && !validationError);
 
   const { previewUrl, pending, error: generateError } = useQrPreview(
     content,
@@ -109,7 +123,6 @@ export function TemplateCreator({
     logoDataUrl,
   );
 
-  const infoValid = Boolean(content && !validationError);
   const canExport = Boolean(content && !validationError && previewUrl);
 
   // Move focus to the active step panel on change (skip initial mount).
@@ -185,6 +198,23 @@ export function TemplateCreator({
     setFields(emptyFieldsFor(next));
     setCopied(false);
     setInfoAttempted(false);
+    if (next !== "url") {
+      setQrKind("static");
+    }
+  }
+
+  function handleQrKindChange(next: QrKind) {
+    if (next === "dynamic") {
+      setQrKind("dynamic");
+      setShortCode((prev) => prev ?? randomShortCode(8));
+      return;
+    }
+    setQrKind("static");
+  }
+
+  function handleDynamicSaved(item: SavedQrCode) {
+    setSavedDynamic(item);
+    if (item.short_code) setShortCode(item.short_code);
   }
 
   function patchFields<T extends QrContentType>(patch: Partial<QrFieldMap[T]>) {
@@ -258,12 +288,26 @@ export function TemplateCreator({
         type,
         fields,
         style,
-        label: historyLabel(type, content),
+        label: historyLabel(type, destinationContent || content),
       }),
     );
   }
 
+  function assertDynamicDownloadReady(): boolean {
+    if (qrKind !== "dynamic") return true;
+    if (!savedDynamic?.id) {
+      toast.error("Save this dynamic QR first so the download encodes the Vyru redirect.");
+      return false;
+    }
+    if (!/\/r\/[a-z0-9]+/i.test(content)) {
+      toast.error("This preview is not encoding the Vyru redirect yet. Save again, then download.");
+      return false;
+    }
+    return true;
+  }
+
   async function handleDownloadPng() {
+    if (!assertDynamicDownloadReady()) return;
     setBusyAction("png");
     try {
       const { content: c, style: s, logo } = await withRenderStyle();
@@ -279,6 +323,7 @@ export function TemplateCreator({
   }
 
   async function handleDownloadSvg() {
+    if (!assertDynamicDownloadReady()) return;
     setBusyAction("svg");
     try {
       const { content: c, style: s, logo } = await withRenderStyle();
@@ -294,6 +339,7 @@ export function TemplateCreator({
   }
 
   async function handleDownloadPdf() {
+    if (!assertDynamicDownloadReady()) return;
     setBusyAction("pdf");
     try {
       const { content: c, style: s, logo } = await withRenderStyle();
@@ -319,6 +365,7 @@ export function TemplateCreator({
     setLogoDataUrl(null);
     setCopied(false);
     setInfoAttempted(false);
+    if (entry.type !== "url") setQrKind("static");
     goToStep(1, "back");
     toast.message("Restored from recent history");
   }
@@ -331,7 +378,7 @@ export function TemplateCreator({
     try {
       await navigator.clipboard.writeText(content);
       setCopied(true);
-      toast.success("Content copied");
+      toast.success(qrKind === "dynamic" ? "Vyru link copied" : "Content copied");
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
       toast.error("Could not copy to clipboard");
@@ -346,9 +393,11 @@ export function TemplateCreator({
     generateError ??
     (pending && content ? "Updating preview…" : null);
   const emptyHint =
-    type === "url"
-      ? "Enter a website URL to see a live preview."
-      : "Fill in the fields to see a live preview.";
+    type === "url" && qrKind === "dynamic"
+      ? "Enter a website URL. The QR will encode a permanent Vyru link."
+      : type === "url"
+        ? "Enter a website URL to see a live preview."
+        : "Fill in the fields to see a live preview.";
   const showInfoError = infoAttempted && Boolean(payloadError || !content);
   const nextLabel = step === 3 ? "Continue to download" : "Next";
   const nextDisabled =
@@ -380,6 +429,7 @@ export function TemplateCreator({
                   statusMessage={statusMessage}
                   emptyHint={emptyHint}
                   hasError={Boolean(generateError || payloadError)}
+                  qrKind={qrKind}
                 />
               </aside>
 
@@ -414,6 +464,8 @@ export function TemplateCreator({
                           clearQrHistory();
                           setHistory([]);
                         }}
+                        qrKind={qrKind}
+                        onQrKindChange={handleQrKindChange}
                       />
                     ) : null}
                     {step === 2 ? (
@@ -440,6 +492,10 @@ export function TemplateCreator({
                         content={content}
                         style={style}
                         hasLogo={Boolean(logoDataUrl)}
+                        qrKind={qrKind}
+                        destinationUrl={
+                          qrKind === "dynamic" ? destinationContent : null
+                        }
                       />
                     ) : null}
                   </motion.div>
@@ -467,7 +523,7 @@ export function TemplateCreator({
                 statusMessage={statusMessage}
                 emptyHint={emptyHint}
                 hasError={Boolean(generateError || payloadError)}
-                className="max-w-[300px]"
+                className="max-w-[min(100%,300px)]"
               />
               <StepDownload
                 headingId={headingId}
@@ -483,6 +539,10 @@ export function TemplateCreator({
                 onDownloadSvg={() => void handleDownloadSvg()}
                 onDownloadPdf={() => void handleDownloadPdf()}
                 onCopy={() => void handleCopy()}
+                qrKind={qrKind}
+                shortCode={shortCode}
+                savedId={savedDynamic?.id ?? null}
+                onSaved={handleDynamicSaved}
               />
               <WizardNav
                 step={step}

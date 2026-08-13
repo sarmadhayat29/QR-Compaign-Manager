@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireWorkspace, canManageCampaigns } from "@/lib/workspace";
-import { getInsightsProvider } from "@/features/insights";
+import { RuleBasedInsightsProvider } from "@/features/insights";
 import { getAgencyAnalytics, startOfWeek } from "@/features/analytics/queries";
 import {
   assertCanGenerateSummary,
@@ -11,6 +11,7 @@ import {
   incrementInsightUsage,
 } from "@/features/reports/usage";
 import { getPlanLimits } from "@/lib/plans";
+import { getPublicAppUrl } from "@/lib/env";
 import type { Campaign, Client, InsightRecommendation, Report } from "@/types";
 
 export type ActionResult<T = void> =
@@ -140,16 +141,6 @@ export async function createReportAction(input: {
     const periodEnd = new Date();
     const periodLabel = formatPeriodLabel(weekStart, periodEnd);
 
-    const insights = await getInsightsProvider().generate({
-      campaigns,
-      scansThisWeek: analytics.scansThisWeek,
-      scansLastWeek: analytics.scansLastWeek,
-      periodLabel: client
-        ? `${periodLabel} (${client.name})`
-        : periodLabel,
-    });
-
-    // If client-scoped, recompute week scans for that client only
     let scansThisWeek = analytics.scansThisWeek;
     let scansLastWeek = analytics.scansLastWeek;
     let uniquesThisWeek = analytics.uniquesThisWeek;
@@ -183,18 +174,17 @@ export async function createReportAction(input: {
         uniquesThisWeek = new Set(
           thisWeek.map((s) => s.visitor_hash).filter(Boolean),
         ).size;
-
-        const scopedInsights = await getInsightsProvider().generate({
-          campaigns,
-          scansThisWeek,
-          scansLastWeek,
-          periodLabel: `${periodLabel} (${client!.name})`,
-        });
-        insights.executiveSummary = scopedInsights.executiveSummary;
-        insights.recommendations = scopedInsights.recommendations;
-        insights.provider = scopedInsights.provider;
       }
     }
+
+    const insights = await new RuleBasedInsightsProvider().generate({
+      campaigns,
+      scansThisWeek,
+      scansLastWeek,
+      periodLabel: client
+        ? `${periodLabel} (${client.name})`
+        : periodLabel,
+    });
 
     const title =
       input.title?.trim() ||
@@ -312,8 +302,7 @@ export async function createShareLinkAction(
 
     if (error) return { ok: false, error: error.message };
 
-    const base =
-      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
+    const base = getPublicAppUrl();
 
     revalidatePath(`/reports/${reportId}`);
     return {

@@ -5,7 +5,8 @@ import { useEffect, useState, useTransition } from "react";
 import { BookmarkPlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { saveQrCodeAction } from "@/features/library/actions";
+import { saveQrCodeAction, updateDynamicQrAction } from "@/features/library/actions";
+import type { SavedQrCode } from "@/features/library/types";
 import type {
   QrContentType,
   QrFieldMap,
@@ -14,6 +15,7 @@ import type {
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/env";
 import { historyLabel } from "@/features/generator/history";
+import type { QrKind } from "@/lib/qr";
 
 interface SaveQrButtonProps {
   type: QrContentType;
@@ -22,6 +24,10 @@ interface SaveQrButtonProps {
   payload: string;
   previewUrl: string | null;
   disabled?: boolean;
+  qrKind?: QrKind;
+  shortCode?: string | null;
+  savedId?: string | null;
+  onSaved?: (item: SavedQrCode) => void;
 }
 
 export function SaveQrButton({
@@ -31,13 +37,18 @@ export function SaveQrButton({
   payload,
   previewUrl,
   disabled,
+  qrKind = "static",
+  shortCode = null,
+  savedId = null,
+  onSaved,
 }: SaveQrButtonProps) {
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [signedIn, setSignedIn] = useState<boolean | null>(() =>
+    isSupabaseConfigured() ? null : false,
+  );
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
-      setSignedIn(false);
       return;
     }
     let cancelled = false;
@@ -70,10 +81,10 @@ export function SaveQrButton({
         variant="outline"
         size="lg"
         className="w-full sm:w-auto"
-        nativeButton={false} render={<Link href="/login?next=/my-qr" />}
+        nativeButton={false} render={<Link href="/login?next=/template/custom" />}
       >
         <BookmarkPlus className="size-3.5" />
-        Sign in to save
+        {qrKind === "dynamic" ? "Sign in to create dynamic QR" : "Sign in to save"}
       </Button>
     );
   }
@@ -87,26 +98,52 @@ export function SaveQrButton({
       disabled={disabled || pending || !payload}
       onClick={() => {
         startTransition(async () => {
+          if (savedId && qrKind === "dynamic") {
+            const dest = (fields as { url?: string }).url ?? payload;
+            const result = await updateDynamicQrAction({
+              id: savedId,
+              destinationUrl: dest,
+            });
+            if (!result.ok) {
+              toast.error(result.error);
+              return;
+            }
+            onSaved?.(result.data);
+            toast.success("Destination updated");
+            return;
+          }
+
           const result = await saveQrCodeAction({
-            label: historyLabel(type, payload),
+            label: historyLabel(
+              type,
+              (fields as { url?: string }).url || payload,
+            ),
             contentType: type,
             payload,
             fields,
             style,
             previewDataUrl: previewUrl,
+            qrKind,
+            shortCode,
           });
           if (!result.ok) {
             toast.error(result.error);
             return;
           }
-          toast.success("Saved to your account", {
-            action: {
-              label: "Open library",
-              onClick: () => {
-                window.location.href = "/my-qr";
+          onSaved?.(result.data);
+          toast.success(
+            qrKind === "dynamic"
+              ? "Dynamic QR saved — destination can change later"
+              : "Saved to your account",
+            {
+              action: {
+                label: "Open library",
+                onClick: () => {
+                  window.location.href = `/my-qr/${result.data.id}`;
+                },
               },
             },
-          });
+          );
         });
       }}
     >
@@ -115,7 +152,11 @@ export function SaveQrButton({
       ) : (
         <BookmarkPlus className="size-3.5" />
       )}
-      Save to account
+      {savedId && qrKind === "dynamic"
+        ? "Update destination"
+        : qrKind === "dynamic"
+          ? "Save dynamic QR"
+          : "Save to account"}
     </Button>
   );
 }

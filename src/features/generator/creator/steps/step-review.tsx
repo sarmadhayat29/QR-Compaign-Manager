@@ -7,6 +7,7 @@ import {
   type QrContentType,
   type QrStyleOptions,
 } from "../../types";
+import type { QrKind } from "@/lib/qr";
 
 interface StepReviewProps {
   headingId: string;
@@ -14,6 +15,8 @@ interface StepReviewProps {
   content: string;
   style: QrStyleOptions;
   hasLogo: boolean;
+  qrKind: QrKind;
+  destinationUrl?: string | null;
 }
 
 export function StepReview({
@@ -22,6 +25,8 @@ export function StepReview({
   content,
   style,
   hasLogo,
+  qrKind,
+  destinationUrl,
 }: StepReviewProps) {
   const eccLabel: Record<string, string> = {
     L: "L · ~7%",
@@ -32,6 +37,7 @@ export function StepReview({
 
   const summary: { label: string; value: string }[] = [
     { label: "Type", value: QR_CONTENT_TYPE_LABELS[type] },
+    { label: "QR mode", value: qrKind === "dynamic" ? "Dynamic" : "Static" },
     { label: "Export size", value: `${style.size} × ${style.size} px` },
     {
       label: "Error correction",
@@ -40,18 +46,32 @@ export function StepReview({
     { label: "Logo", value: hasLogo ? "Added" : "None" },
   ];
 
-  const checks = [
-    {
-      icon: CheckCircle2,
-      title: "Encoded and scannable",
-      body: "Your content is valid and rendered with a safe quiet zone.",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Generated privately",
-      body: "This static code is created in your browser — nothing is uploaded.",
-    },
-  ];
+  const checks =
+    qrKind === "dynamic"
+      ? [
+          {
+            icon: RefreshCw,
+            title: "Destination can change later",
+            body: "The printed code stays the same. Edit the destination from your library whenever you need.",
+          },
+          {
+            icon: BarChart3,
+            title: "Scans are tracked",
+            body: "Each visit through this Vyru link is recorded so you can see activity on this QR.",
+          },
+        ]
+      : [
+          {
+            icon: CheckCircle2,
+            title: "Encoded and scannable",
+            body: "Your content is valid and rendered with a safe quiet zone.",
+          },
+          {
+            icon: ShieldCheck,
+            title: "Generated privately",
+            body: "This static code is created in your browser — nothing is uploaded.",
+          },
+        ];
 
   return (
     <section className="space-y-5" aria-labelledby={headingId}>
@@ -69,11 +89,21 @@ export function StepReview({
           </div>
         ))}
         <div className="col-span-2">
-          <dt className="text-xs text-muted-foreground">Encoded payload</dt>
+          <dt className="text-xs text-muted-foreground">
+            {qrKind === "dynamic" ? "Encoded Vyru link" : "Encoded payload"}
+          </dt>
           <dd className="mt-0.5 break-all font-mono text-xs leading-relaxed text-muted-foreground">
             {content || "—"}
           </dd>
         </div>
+        {qrKind === "dynamic" && destinationUrl ? (
+          <div className="col-span-2">
+            <dt className="text-xs text-muted-foreground">Current destination</dt>
+            <dd className="mt-0.5 break-all font-mono text-xs leading-relaxed text-muted-foreground">
+              {destinationUrl}
+            </dd>
+          </div>
+        ) : null}
       </dl>
 
       <ul className="grid gap-3 sm:grid-cols-2">
@@ -93,22 +123,21 @@ export function StepReview({
         ))}
       </ul>
 
-      <div className="rounded-xl border border-dashed border-border bg-muted/30 p-4">
-        <div className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center rounded-md bg-muted text-muted-foreground">
-            <BarChart3 className="size-3.5" aria-hidden />
-          </span>
-          <p className="text-sm font-medium">Track and edit later</p>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-            Coming soon
-          </span>
+      {qrKind === "dynamic" ? (
+        <div className="rounded-xl border border-dashed border-border bg-muted/30 p-4">
+          <div className="flex items-center gap-2">
+            <span className="flex size-7 items-center justify-center rounded-md bg-muted text-muted-foreground">
+              <BarChart3 className="size-3.5" aria-hidden />
+            </span>
+            <p className="text-sm font-medium">Save to your account</p>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground text-pretty">
+            Dynamic codes need an account so the printed link can redirect and
+            record scans. Download after saving — the QR image will not need to
+            change when you edit the destination later.
+          </p>
         </div>
-        <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground text-pretty">
-          <RefreshCw className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          Dynamic QR codes will let you change the destination after printing and
-          see scan analytics — without reprinting this code.
-        </p>
-      </div>
+      ) : null}
     </section>
   );
 }

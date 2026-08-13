@@ -21,6 +21,7 @@ import {
   type QrFieldMap,
 } from "../../types";
 import { historyLabel, type QrHistoryEntry } from "../../history";
+import type { QrKind } from "@/lib/qr";
 
 const TYPE_ICONS = {
   url: Link2,
@@ -45,6 +46,8 @@ interface StepInformationProps {
   history: QrHistoryEntry[];
   onRestore: (entry: QrHistoryEntry) => void;
   onClearHistory: () => void;
+  qrKind: QrKind;
+  onQrKindChange: (kind: QrKind) => void;
 }
 
 export function StepInformation({
@@ -60,6 +63,8 @@ export function StepInformation({
   history,
   onRestore,
   onClearHistory,
+  qrKind,
+  onQrKindChange,
 }: StepInformationProps) {
   return (
     <section className="space-y-5" aria-labelledby={headingId}>
@@ -140,6 +145,45 @@ export function StepInformation({
           invalid={showInfoError}
           errorId={showInfoError ? errorId : undefined}
         />
+        {type === "url" ? (
+          <div className="space-y-2 border-t border-border pt-4">
+            <p className="text-sm font-medium">QR type</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                aria-pressed={qrKind === "static"}
+                onClick={() => onQrKindChange("static")}
+                className={cn(
+                  "rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  qrKind === "static"
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <span className="block font-semibold">Static</span>
+                <span className="mt-0.5 block opacity-80">
+                  Encodes the URL directly. Cannot be edited after printing.
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={qrKind === "dynamic"}
+                onClick={() => onQrKindChange("dynamic")}
+                className={cn(
+                  "rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  qrKind === "dynamic"
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <span className="block font-semibold">Dynamic</span>
+                <span className="mt-0.5 block opacity-80">
+                  Encodes a Vyru link. Change the destination later and track scans.
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : null}
         {showInfoError ? (
           <p id={errorId} className="text-xs text-destructive" role="alert">
             {payloadError ?? "Enter content for this type before continuing."}

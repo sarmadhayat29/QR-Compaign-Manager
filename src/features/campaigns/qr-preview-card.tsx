@@ -5,7 +5,8 @@ import { Download, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { campaignRedirectUrl, generateQrDataUrl, generateQrSvg } from "@/lib/qr";
+import { downloadDataUrl, downloadSvgString } from "@/features/generator/download";
+import { qrRedirectUrl, generateQrDataUrl, generateQrSvg } from "@/lib/qr";
 import type { Campaign } from "@/types";
 
 interface QrPreviewCardProps {
@@ -19,7 +20,7 @@ export function QrPreviewCard({ campaign }: QrPreviewCardProps) {
 
   const content =
     campaign.type === "dynamic"
-      ? campaignRedirectUrl(campaign.short_code)
+      ? qrRedirectUrl(campaign.short_code)
       : (campaign.static_content ?? "");
 
   useEffect(() => {
@@ -52,10 +53,7 @@ export function QrPreviewCard({ campaign }: QrPreviewCardProps) {
 
   async function downloadPng() {
     if (!dataUrl) return;
-    const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = `${campaign.short_code}.png`;
-    a.click();
+    downloadDataUrl(dataUrl, `${campaign.short_code}.png`);
   }
 
   async function downloadSvg() {
@@ -64,13 +62,7 @@ export function QrPreviewCard({ campaign }: QrPreviewCardProps) {
         fgColor: campaign.fg_color,
         bgColor: campaign.bg_color,
       });
-      const blob = new Blob([svg], { type: "image/svg+xml" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${campaign.short_code}.svg`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadSvgString(svg, `${campaign.short_code}.svg`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "SVG download failed");
     }
