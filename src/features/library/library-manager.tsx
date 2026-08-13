@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition, useEffect } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Archive,
   Copy,
+  Download,
   FolderPlus,
   Grid2X2,
   Heart,
@@ -17,6 +18,13 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -25,14 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { QR_CONTENT_TYPE_LABELS, QR_CONTENT_TYPES } from "@/features/generator/types";
 import {
   archiveSavedQrAction,
@@ -44,21 +44,16 @@ import {
   toggleFavoriteAction,
 } from "@/features/library/actions";
 import { LibraryEmptyState } from "@/features/library/library-empty-state";
+import {
+  downloadSavedQrPng,
+  formatQrCreatedDate,
+  qrDestinationLabel,
+} from "@/features/library/qr-download";
 import type { LibraryFolder, SavedQrCode } from "@/features/library/types";
 import { cn } from "@/lib/utils";
 
 type ViewMode = "grid" | "list";
-
-function downloadPreview(item: SavedQrCode) {
-  if (!item.preview_data_url) {
-    toast.error("No preview file stored for this QR.");
-    return;
-  }
-  const a = document.createElement("a");
-  a.href = item.preview_data_url;
-  a.download = `${item.label.replace(/[^\w\-]+/g, "-").toLowerCase() || "qr"}.png`;
-  a.click();
-}
+type KindFilter = "all" | "static" | "dynamic";
 
 export function LibraryManager({
   initialItems,
@@ -77,19 +72,22 @@ export function LibraryManager({
 }) {
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
+  const [itemSource, setItemSource] = useState(initialItems);
   const [view, setView] = useState<ViewMode>("grid");
   const [q, setQ] = useState("");
   const [type, setType] = useState<string>("all");
+  const [kind, setKind] = useState<KindFilter>("all");
   const [folderId, setFolderId] = useState<string>("all");
   const [tag, setTag] = useState<string>("all");
   const [archived, setArchived] = useState<"active" | "archived">("active");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
+  if (initialItems !== itemSource) {
+    setItemSource(initialItems);
     setItems(initialItems);
     setSelected(new Set());
-  }, [initialItems]);
+  }
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -99,6 +97,7 @@ export function LibraryManager({
       if (preset === "favorites" && !item.is_favorite) return false;
       if (preset === "downloads" && item.download_count < 1) return false;
       if (type !== "all" && item.content_type !== type) return false;
+      if (kind !== "all" && item.qr_kind !== kind) return false;
       if (folderId === "none" && item.folder_id) return false;
       if (
         folderId !== "all" &&
@@ -112,10 +111,11 @@ export function LibraryManager({
       return (
         item.label.toLowerCase().includes(needle) ||
         item.payload.toLowerCase().includes(needle) ||
+        (item.destination_url ?? "").toLowerCase().includes(needle) ||
         item.tags.some((t) => t.toLowerCase().includes(needle))
       );
     });
-  }, [items, q, type, folderId, tag, archived, preset]);
+  }, [items, q, type, kind, folderId, tag, archived, preset]);
 
   const folderName = (id: string | null) =>
     id ? folders.find((f) => f.id === id)?.name ?? "Folder" : "Unfiled";
@@ -195,7 +195,7 @@ export function LibraryManager({
             <FolderPlus className="size-3.5" />
             New folder
           </Button>
-          <Button size="sm" nativeButton={false} render={<Link href="/#generator" />}>
+          <Button size="sm" nativeButton={false} render={<Link href="/template/custom" />}>
             Create QR
           </Button>
         </div>
@@ -213,9 +213,9 @@ export function LibraryManager({
               aria-label="Search QR codes"
             />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <Select value={type} onValueChange={(v) => setType(v ?? "all")}>
-              <SelectTrigger className="w-[130px]" aria-label="Filter by type">
+              <SelectTrigger className="h-8 min-w-0 flex-1 sm:w-[130px] sm:flex-none" aria-label="Filter by content type">
                 <SelectValue placeholder="Type" />
               </SelectTrigger>
               <SelectContent>
@@ -228,10 +228,23 @@ export function LibraryManager({
               </SelectContent>
             </Select>
             <Select
+              value={kind}
+              onValueChange={(v) => setKind((v as KindFilter) ?? "all")}
+            >
+              <SelectTrigger className="h-8 min-w-0 flex-1 sm:w-[130px] sm:flex-none" aria-label="Filter by QR kind">
+                <SelectValue placeholder="Kind" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Static & dynamic</SelectItem>
+                <SelectItem value="dynamic">Dynamic</SelectItem>
+                <SelectItem value="static">Static</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
               value={folderId}
               onValueChange={(v) => setFolderId(v ?? "all")}
             >
-              <SelectTrigger className="w-[140px]" aria-label="Filter by folder">
+              <SelectTrigger className="h-8 min-w-0 flex-1 sm:w-[140px] sm:flex-none" aria-label="Filter by folder">
                 <SelectValue placeholder="Folder" />
               </SelectTrigger>
               <SelectContent>
@@ -245,7 +258,7 @@ export function LibraryManager({
               </SelectContent>
             </Select>
             <Select value={tag} onValueChange={(v) => setTag(v ?? "all")}>
-              <SelectTrigger className="w-[130px]" aria-label="Filter by tag">
+              <SelectTrigger className="h-8 min-w-0 flex-1 sm:w-[130px] sm:flex-none" aria-label="Filter by tag">
                 <SelectValue placeholder="Tag" />
               </SelectTrigger>
               <SelectContent>
@@ -264,7 +277,7 @@ export function LibraryManager({
                   setArchived((v as "active" | "archived") ?? "active")
                 }
               >
-                <SelectTrigger className="w-[130px]" aria-label="Archive filter">
+                <SelectTrigger className="h-8 min-w-0 flex-1 sm:w-[130px] sm:flex-none" aria-label="Archive filter">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -393,103 +406,137 @@ export function LibraryManager({
           ))}
         </ul>
       ) : (
-        <div className="rounded-xl border border-border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">
-                  <input
-                    type="checkbox"
-                    checked={
-                      filtered.length > 0 && selected.size === filtered.length
-                    }
-                    onChange={toggleSelectAll}
-                    aria-label="Select all"
-                  />
-                </TableHead>
-                <TableHead>QR</TableHead>
-                <TableHead className="hidden md:table-cell">Type</TableHead>
-                <TableHead className="hidden lg:table-cell">Folder</TableHead>
-                <TableHead className="hidden sm:table-cell">Tags</TableHead>
-                <TableHead className="hidden md:table-cell">Downloads</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((item) => (
-                <TableRow key={item.id} data-state={selected.has(item.id) ? "selected" : undefined}>
-                  <TableCell>
-                    <input
-                      type="checkbox"
-                      checked={selected.has(item.id)}
-                      onChange={() => toggleSelect(item.id)}
-                      aria-label={`Select ${item.label}`}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Link
-                      href={`/my-qr/${item.id}`}
-                      className="flex min-w-0 items-center gap-3 hover:underline"
-                    >
-                      <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-white dark:bg-zinc-50">
-                        {item.preview_data_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.preview_data_url}
-                            alt=""
-                            className="size-full object-contain p-1"
-                          />
-                        ) : (
-                          <MoreHorizontal className="size-3 text-muted-foreground" />
-                        )}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">
-                          {item.label}
-                        </span>
-                        <span className="block truncate font-mono text-[11px] text-muted-foreground">
-                          {item.payload || "—"}
-                        </span>
-                      </span>
-                    </Link>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    <Badge variant="outline">
-                      {QR_CONTENT_TYPE_LABELS[item.content_type]}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground lg:table-cell">
-                    {folderName(item.folder_id)}
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    <div className="flex max-w-[160px] flex-wrap gap-1">
-                      {item.tags.length === 0 ? (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      ) : (
-                        item.tags.slice(0, 3).map((t) => (
-                          <Badge key={t} variant="secondary" className="text-[10px]">
-                            {t}
-                          </Badge>
-                        ))
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {item.download_count}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <RowActions
-                      item={item}
-                      pending={pending}
-                      onRefresh={() => router.refresh()}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <ul className="space-y-3">
+          {filtered.length > 1 ? (
+            <li className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={filtered.length > 0 && selected.size === filtered.length}
+                onChange={toggleSelectAll}
+                aria-label="Select all"
+              />
+              Select all
+            </li>
+          ) : null}
+          {filtered.map((item) => (
+            <li key={item.id}>
+              <QrListRow
+                item={item}
+                folderName={folderName(item.folder_id)}
+                selected={selected.has(item.id)}
+                onToggleSelect={() => toggleSelect(item.id)}
+                pending={pending}
+                onRefresh={() => router.refresh()}
+              />
+            </li>
+          ))}
+        </ul>
       )}
+    </div>
+  );
+}
+
+function QrThumb({
+  item,
+  className,
+}: {
+  item: SavedQrCode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex items-center justify-center overflow-hidden rounded-md border border-border bg-white dark:bg-zinc-50",
+        className,
+      )}
+    >
+      {item.preview_data_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={item.preview_data_url}
+          alt={`QR preview for ${item.label}`}
+          className="size-full object-contain p-1"
+        />
+      ) : (
+        <span className="px-2 text-center text-[10px] text-muted-foreground">
+          No preview
+        </span>
+      )}
+    </span>
+  );
+}
+
+function QrKindBadges({ item }: { item: SavedQrCode }) {
+  return (
+    <>
+      <Badge variant={item.qr_kind === "dynamic" ? "default" : "secondary"}>
+        {item.qr_kind === "dynamic" ? "Dynamic" : "Static"}
+      </Badge>
+      {item.qr_kind === "dynamic" ? (
+        <Badge variant="outline">{item.is_active ? "Active" : "Paused"}</Badge>
+      ) : (
+        <Badge variant="outline" className="font-normal">
+          Not tracked
+        </Badge>
+      )}
+      {item.archived_at ? <Badge variant="secondary">Archived</Badge> : null}
+    </>
+  );
+}
+
+function QrMeta({
+  item,
+  folderName,
+  compact,
+}: {
+  item: SavedQrCode;
+  folderName: string;
+  compact?: boolean;
+}) {
+  const destination = qrDestinationLabel(item);
+  return (
+    <div className="min-w-0">
+      <Link
+        href={`/my-qr/${item.id}`}
+        className="font-heading text-sm font-semibold tracking-tight hover:underline"
+      >
+        {item.label}
+      </Link>
+      <div className="mt-1.5 flex flex-wrap gap-1">
+        <Badge variant="outline">{QR_CONTENT_TYPE_LABELS[item.content_type]}</Badge>
+        <QrKindBadges item={item} />
+        {!compact ? (
+          <Badge variant="secondary" className="font-normal">
+            {folderName}
+          </Badge>
+        ) : null}
+      </div>
+      <p className="mt-2 text-[11px] text-muted-foreground">
+        <span className="font-medium text-foreground/80">
+          {item.qr_kind === "dynamic" ? "Opens" : "Contains"}
+        </span>{" "}
+        <span className="break-all font-mono" title={destination}>
+          {destination}
+        </span>
+      </p>
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Created {formatQrCreatedDate(item.created_at)}
+        {item.qr_kind === "dynamic"
+          ? ` · ${item.total_scans} scan${item.total_scans === 1 ? "" : "s"}`
+          : null}
+      </p>
+      {!compact && item.tags.length > 0 ? (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {item.tags.map((t) => (
+            <span
+              key={t}
+              className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+            >
+              #{t}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -531,42 +578,55 @@ function QrCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={item.preview_data_url}
-            alt=""
+            alt={`QR preview for ${item.label}`}
             className="max-h-full max-w-full object-contain"
           />
         ) : (
           <span className="text-xs text-muted-foreground">No preview</span>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div>
-          <Link
-            href={`/my-qr/${item.id}`}
-            className="font-heading text-sm font-semibold tracking-tight hover:underline"
-          >
-            {item.label}
-          </Link>
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            <Badge variant="outline">
-              {QR_CONTENT_TYPE_LABELS[item.content_type]}
-            </Badge>
-            <Badge variant="secondary" className="font-normal">
-              {folderName}
-            </Badge>
-          </div>
-          {item.tags.length > 0 ? (
-            <div className="mt-2 flex flex-wrap gap-1">
-              {item.tags.map((t) => (
-                <span
-                  key={t}
-                  className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
-                >
-                  #{t}
-                </span>
-              ))}
-            </div>
-          ) : null}
-        </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+        <QrMeta item={item} folderName={folderName} />
+        <RowActions item={item} pending={pending} onRefresh={onRefresh} />
+      </div>
+    </article>
+  );
+}
+
+function QrListRow({
+  item,
+  folderName,
+  selected,
+  onToggleSelect,
+  pending,
+  onRefresh,
+}: {
+  item: SavedQrCode;
+  folderName: string;
+  selected: boolean;
+  onToggleSelect: () => void;
+  pending: boolean;
+  onRefresh: () => void;
+}) {
+  return (
+    <article
+      className={cn(
+        "flex flex-col gap-3 rounded-xl border bg-card p-3 sm:flex-row sm:items-start",
+        selected ? "border-brand ring-1 ring-brand/30" : "border-border",
+      )}
+    >
+      <div className="flex min-w-0 items-start gap-3">
+        <input
+          type="checkbox"
+          checked={selected}
+          onChange={onToggleSelect}
+          className="mt-1 size-4 shrink-0"
+          aria-label={`Select ${item.label}`}
+        />
+        <QrThumb item={item} className="size-16 shrink-0" />
+        <QrMeta item={item} folderName={folderName} compact />
+      </div>
+      <div className="min-w-0 sm:ml-auto sm:shrink-0">
         <RowActions item={item} pending={pending} onRefresh={onRefresh} />
       </div>
     </article>
@@ -584,96 +644,135 @@ function RowActions({
 }) {
   const [busy, startTransition] = useTransition();
   const disabled = pending || busy;
+  const editHref =
+    item.qr_kind === "dynamic"
+      ? `/my-qr/${item.id}#edit-destination`
+      : `/my-qr/${item.id}#details`;
 
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap items-center gap-1">
+      <Button
+        size="sm"
+        variant="outline"
+        nativeButton={false}
+        render={<Link href={`/my-qr/${item.id}`} />}
+      >
+        Preview
+      </Button>
       <Button
         size="sm"
         variant="outline"
         disabled={disabled}
         onClick={() => {
           startTransition(async () => {
-            downloadPreview(item);
-            const result = await recordDownloadAction(item.id);
-            if (!result.ok) toast.error(result.error);
-            else onRefresh();
-          });
-        }}
-      >
-        PNG
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={disabled}
-        aria-label="Favorite"
-        onClick={() => {
-          startTransition(async () => {
-            const result = await toggleFavoriteAction(item.id);
-            if (!result.ok) toast.error(result.error);
-            else onRefresh();
-          });
-        }}
-      >
-        <Heart
-          className={cn("size-3.5", item.is_favorite && "fill-brand text-brand")}
-        />
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={disabled}
-        aria-label="Duplicate"
-        onClick={() => {
-          startTransition(async () => {
-            const result = await duplicateSavedQrAction(item.id);
-            if (!result.ok) toast.error(result.error);
-            else {
-              toast.success("Duplicated");
-              onRefresh();
+            try {
+              await downloadSavedQrPng(item);
+              const result = await recordDownloadAction(item.id);
+              if (!result.ok) toast.error(result.error);
+              else onRefresh();
+            } catch (e) {
+              toast.error(e instanceof Error ? e.message : "Download failed");
             }
           });
         }}
       >
-        <Copy className="size-3.5" />
+        <Download className="size-3.5" />
+        Download
       </Button>
+      {item.qr_kind === "dynamic" ? (
+        <Button
+          size="sm"
+          variant="outline"
+          nativeButton={false}
+          render={<Link href={`/my-qr/${item.id}#analytics`} />}
+        >
+          Track
+        </Button>
+      ) : null}
       <Button
         size="sm"
-        variant="ghost"
-        disabled={disabled}
-        aria-label={item.archived_at ? "Restore" : "Archive"}
-        onClick={() => {
-          startTransition(async () => {
-            const result = await archiveSavedQrAction(item.id, !item.archived_at);
-            if (!result.ok) toast.error(result.error);
-            else {
-              toast.success(item.archived_at ? "Restored" : "Archived");
-              onRefresh();
-            }
-          });
-        }}
+        variant="outline"
+        nativeButton={false}
+        render={<Link href={editHref} />}
       >
-        <Archive className="size-3.5" />
+        Edit
       </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={disabled}
-        aria-label="Delete"
-        onClick={() => {
-          if (!window.confirm("Delete this QR code?")) return;
-          startTransition(async () => {
-            const result = await deleteSavedQrAction(item.id);
-            if (!result.ok) toast.error(result.error);
-            else {
-              toast.success("Deleted");
-              onRefresh();
-            }
-          });
-        }}
-      >
-        <Trash2 className="size-3.5" />
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          disabled={disabled}
+          render={<Button size="sm" variant="ghost" aria-label="More actions" />}
+        >
+          <MoreHorizontal className="size-3.5" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-40">
+          <DropdownMenuItem
+            disabled={disabled}
+            onClick={() => {
+              startTransition(async () => {
+                const result = await toggleFavoriteAction(item.id);
+                if (!result.ok) toast.error(result.error);
+                else onRefresh();
+              });
+            }}
+          >
+            <Heart
+              className={cn("size-3.5", item.is_favorite && "fill-brand text-brand")}
+            />
+            {item.is_favorite ? "Unfavorite" : "Favorite"}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={disabled}
+            onClick={() => {
+              startTransition(async () => {
+                const result = await duplicateSavedQrAction(item.id);
+                if (!result.ok) toast.error(result.error);
+                else {
+                  toast.success("Duplicated");
+                  onRefresh();
+                }
+              });
+            }}
+          >
+            <Copy className="size-3.5" />
+            Duplicate
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={disabled}
+            onClick={() => {
+              startTransition(async () => {
+                const result = await archiveSavedQrAction(item.id, !item.archived_at);
+                if (!result.ok) toast.error(result.error);
+                else {
+                  toast.success(item.archived_at ? "Restored" : "Archived");
+                  onRefresh();
+                }
+              });
+            }}
+          >
+            <Archive className="size-3.5" />
+            {item.archived_at ? "Restore" : "Archive"}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={disabled}
+            onClick={() => {
+              if (!window.confirm("Delete this QR code?")) return;
+              startTransition(async () => {
+                const result = await deleteSavedQrAction(item.id);
+                if (!result.ok) toast.error(result.error);
+                else {
+                  toast.success("Deleted");
+                  onRefresh();
+                }
+              });
+            }}
+          >
+            <Trash2 className="size-3.5" />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

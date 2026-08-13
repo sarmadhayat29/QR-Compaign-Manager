@@ -42,7 +42,7 @@ export function LibraryEmptyState({
         {description}
       </p>
       <div className="relative mt-6 flex flex-wrap items-center justify-center gap-2">
-        <Button nativeButton={false} render={<Link href="/#generator" />}>Create a QR</Button>
+        <Button nativeButton={false} render={<Link href="/template/custom" />}>Create a QR</Button>
         <Button variant="outline" nativeButton={false} render={<Link href="/#assistant" />}>
           Ask the assistant
         </Button>

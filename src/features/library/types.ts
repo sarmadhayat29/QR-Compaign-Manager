@@ -1,4 +1,7 @@
 import type { QrContentType, QrFieldMap, QrStyleOptions } from "@/features/generator/types";
+import type { QrKind } from "@/lib/qr";
+
+export type { QrKind };
 
 export interface UserProfile {
   user_id: string;
@@ -31,8 +34,62 @@ export interface SavedQrCode {
   folder_id: string | null;
   tags: string[];
   archived_at: string | null;
+  qr_kind: QrKind;
+  short_code: string | null;
+  destination_url: string | null;
+  is_active: boolean;
+  total_scans: number;
+  unique_scanners: number;
+  last_scanned_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export type AnalyticsRange = "7" | "30" | "90" | "all";
+
+export interface QrScanRow {
+  id?: string;
+  scanned_at: string;
+  visitor_hash: string | null;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  device_type: string | null;
+  os: string | null;
+  browser: string | null;
+  referrer: string | null;
+}
+
+export interface QrScanStats {
+  range: AnalyticsRange;
+  isActive: boolean;
+  /** All-time totals from qr_scans rows, not demo data. */
+  totalScans: number;
+  uniqueScanners: number;
+  firstScannedAt: string | null;
+  lastScannedAt: string | null;
+  rangeScans: number;
+  rangeUniques: number;
+  rangeTruncated: boolean;
+  daily: Array<{ date: string; scans: number; uniques: number }>;
+  devices: Array<{ label: string; value: number }>;
+  browsers: Array<{ label: string; value: number }>;
+  operatingSystems: Array<{ label: string; value: number }>;
+  countries: Array<{ label: string; value: number }>;
+  regions: Array<{ label: string; value: number }>;
+  cities: Array<{ label: string; value: number }>;
+  referrers: Array<{ label: string; value: number }>;
+  recent: Array<{
+    id: string;
+    scanned_at: string;
+    country: string | null;
+    region: string | null;
+    city: string | null;
+    device_type: string | null;
+    os: string | null;
+    browser: string | null;
+    referrer: string | null;
+  }>;
 }
 
 export interface LibraryActivity {
@@ -76,4 +133,7 @@ export type LibraryActivityAction =
   | "deleted"
   | "downloaded"
   | "moved"
-  | "tagged";
+  | "tagged"
+  | "destination_updated"
+  | "activated"
+  | "deactivated";

@@ -30,37 +30,48 @@ import {
   duplicateSavedQrAction,
   recordDownloadAction,
   renameSavedQrAction,
+  toggleDynamicQrActiveAction,
   toggleFavoriteAction,
+  updateDynamicQrAction,
   updateSavedQrMetaAction,
 } from "@/features/library/actions";
-import type { LibraryFolder, SavedQrCode } from "@/features/library/types";
+import type { AnalyticsRange, LibraryFolder, QrScanStats, SavedQrCode } from "@/features/library/types";
+import { QrTrackingPanel } from "@/features/library/qr-tracking-panel";
+import { downloadSavedQrPng } from "@/features/library/qr-download";
+import { Switch } from "@/components/ui/switch";
+import { qrRedirectUrl } from "@/lib/qr";
 import { cn } from "@/lib/utils";
 
 export function QrDetailClient({
   item: initial,
   folders,
+  stats,
+  range,
+  statsError,
 }: {
   item: SavedQrCode;
   folders: LibraryFolder[];
+  stats: QrScanStats | null;
+  range: AnalyticsRange;
+  statsError?: string | null;
 }) {
   const router = useRouter();
   const [item, setItem] = useState(initial);
   const [label, setLabel] = useState(initial.label);
   const [tagInput, setTagInput] = useState(initial.tags.join(", "));
+  const [destination, setDestination] = useState(initial.destination_url ?? "");
   const [pending, startTransition] = useTransition();
 
   function downloadPng() {
-    if (!item.preview_data_url) {
-      toast.error("No preview stored.");
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = item.preview_data_url;
-    a.download = `${item.label.replace(/[^\w\-]+/g, "-").toLowerCase() || "qr"}.png`;
-    a.click();
     startTransition(async () => {
-      const result = await recordDownloadAction(item.id);
-      if (result.ok) setItem(result.data);
+      try {
+        await downloadSavedQrPng(item);
+        const result = await recordDownloadAction(item.id);
+        if (result.ok) setItem(result.data);
+        else toast.error(result.error);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Download failed");
+      }
     });
   }
 
@@ -75,12 +86,20 @@ export function QrDetailClient({
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="flex aspect-square items-center justify-center bg-white p-8 dark:bg-zinc-50">
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="font-heading text-sm font-semibold">Final QR preview</h2>
+            <p className="mt-0.5 text-[11px] text-muted-foreground text-pretty">
+              {item.qr_kind === "dynamic"
+                ? "This is the printed code. It opens a permanent Vyru link, then redirects to the destination."
+                : "This is the printed code. Content is stored in the image and cannot be changed later."}
+            </p>
+          </div>
+          <div className="flex aspect-square max-h-[min(100vw-2rem,28rem)] items-center justify-center bg-white p-6 sm:p-8 dark:bg-zinc-50">
             {item.preview_data_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={item.preview_data_url}
-                alt={`Preview of ${item.label}`}
+                alt={`Final QR preview for ${item.label}`}
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
@@ -95,6 +114,14 @@ export function QrDetailClient({
               <Badge variant="outline">
                 {QR_CONTENT_TYPE_LABELS[item.content_type]}
               </Badge>
+              <Badge
+                variant={item.qr_kind === "dynamic" ? "default" : "secondary"}
+              >
+                {item.qr_kind === "dynamic" ? "Dynamic" : "Static"}
+              </Badge>
+              {item.qr_kind === "dynamic" && !item.is_active ? (
+                <Badge variant="secondary">Paused</Badge>
+              ) : null}
               {item.is_favorite ? (
                 <Badge className="bg-brand/15 text-brand hover:bg-brand/15">
                   Favorite
@@ -107,9 +134,31 @@ export function QrDetailClient({
             <h1 className="mt-3 font-heading text-2xl font-semibold tracking-tight">
               {item.label}
             </h1>
-            <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
-              {item.payload || "—"}
+            <p className="mt-1 text-xs text-muted-foreground">
+              Created {new Date(item.created_at).toLocaleDateString()}
             </p>
+            {item.qr_kind === "dynamic" ? (
+              <div className="mt-3 space-y-1">
+                <p className="text-xs text-muted-foreground">
+                  Printed QR opens{" "}
+                  <span className="break-all font-mono">
+                    {item.short_code
+                      ? qrRedirectUrl(item.short_code)
+                      : item.payload || "—"}
+                  </span>
+                </p>
+                {item.destination_url ? (
+                  <p className="text-xs text-muted-foreground">
+                    Current destination:{" "}
+                    <span className="break-all font-mono">{item.destination_url}</span>
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
+                {item.payload || "—"}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -117,6 +166,15 @@ export function QrDetailClient({
               <Download className="size-3.5" />
               Download PNG
             </Button>
+            {item.qr_kind === "dynamic" ? (
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={<Link href="#analytics" />}
+              >
+                Track
+              </Button>
+            ) : null}
             <Button
               variant="outline"
               disabled={pending}
@@ -202,8 +260,97 @@ export function QrDetailClient({
             </Button>
           </div>
 
+          {item.qr_kind === "dynamic" ? (
+            <form
+              id="edit-destination"
+              className="scroll-mt-24 space-y-4 rounded-xl border border-border bg-card p-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                startTransition(async () => {
+                  const result = await updateDynamicQrAction({
+                    id: item.id,
+                    destinationUrl: destination,
+                  });
+                  if (!result.ok) {
+                    toast.error(result.error);
+                    return;
+                  }
+                  setItem(result.data);
+                  setDestination(result.data.destination_url ?? "");
+                  toast.success("Destination updated — printed QR is unchanged");
+                  router.refresh();
+                });
+              }}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium">Edit destination</p>
+                  <p className="text-xs text-muted-foreground">
+                    Your printed QR code does not need to change.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="qr-active" className="text-xs">
+                    {item.is_active ? "Active" : "Paused"}
+                  </Label>
+                  <Switch
+                    id="qr-active"
+                    checked={item.is_active}
+                    disabled={pending}
+                    onCheckedChange={(checked) => {
+                      startTransition(async () => {
+                        const result = await toggleDynamicQrActiveAction(
+                          item.id,
+                          Boolean(checked),
+                        );
+                        if (!result.ok) toast.error(result.error);
+                        else {
+                          setItem(result.data);
+                          toast.success(
+                            result.data.is_active
+                              ? "QR is active"
+                              : "QR paused — scans will not redirect",
+                          );
+                          router.refresh();
+                        }
+                      });
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="qr-destination">Destination URL</Label>
+                <Input
+                  id="qr-destination"
+                  type="url"
+                  value={destination}
+                  onChange={(e) => setDestination(e.target.value)}
+                  placeholder="https://example.com"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Editing updates the live redirect. Your printed QR code does
+                  not need to change.
+                </p>
+              </div>
+              <Button type="submit" disabled={pending}>
+                {pending ? "Saving…" : "Update destination"}
+              </Button>
+            </form>
+          ) : (
+            <div className="rounded-xl border border-dashed border-border bg-muted/30 p-4">
+              <p className="text-sm font-medium">Static QR — cannot be edited</p>
+              <p className="mt-1 text-xs text-muted-foreground text-pretty">
+                This image already contains its destination. Changing the name
+                or folder below does not change a printed copy. Scans are not
+                tracked. Create a new QR — or a dynamic QR — if you need a
+                different destination or analytics.
+              </p>
+            </div>
+          )}
+
           <form
-            className="space-y-4 rounded-xl border border-border bg-card p-4"
+            id="details"
+            className="scroll-mt-24 space-y-4 rounded-xl border border-border bg-card p-4"
             onSubmit={(e) => {
               e.preventDefault();
               startTransition(async () => {
@@ -231,6 +378,12 @@ export function QrDetailClient({
               });
             }}
           >
+            <div>
+              <p className="text-sm font-medium">Library details</p>
+              <p className="text-xs text-muted-foreground">
+                Name, folder, and tags for organizing this QR in your account.
+              </p>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="qr-label">Label</Label>
               <Input
@@ -286,6 +439,11 @@ export function QrDetailClient({
             <Button type="submit" disabled={pending}>
               {pending ? "Saving…" : "Save details"}
             </Button>
+            {item.qr_kind === "static" ? (
+              <p className="text-xs text-muted-foreground">
+                Saving details does not modify the printed QR image.
+              </p>
+            ) : null}
           </form>
 
           <dl className="grid gap-3 rounded-xl border border-border p-4 text-sm sm:grid-cols-2">
@@ -305,17 +463,42 @@ export function QrDetailClient({
                 {new Date(item.created_at).toLocaleString()}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Last opened</dt>
-              <dd className="mt-0.5 font-medium">
-                {item.last_opened_at
-                  ? new Date(item.last_opened_at).toLocaleString()
-                  : "—"}
-              </dd>
-            </div>
+            {item.qr_kind === "dynamic" ? (
+              <div>
+                <dt className="text-xs text-muted-foreground">Scans</dt>
+                <dd className="mt-0.5 font-medium">
+                  {stats
+                    ? `${stats.totalScans} total · ${stats.uniqueScanners} unique`
+                    : "See analytics below"}
+                </dd>
+              </div>
+            ) : (
+              <div>
+                <dt className="text-xs text-muted-foreground">Last opened</dt>
+                <dd className="mt-0.5 font-medium">
+                  {item.last_opened_at
+                    ? new Date(item.last_opened_at).toLocaleString()
+                    : "—"}
+                </dd>
+              </div>
+            )}
           </dl>
         </div>
       </div>
+
+      {item.qr_kind === "dynamic" ? (
+        <QrTrackingPanel
+          qrId={item.id}
+          stats={stats}
+          range={range}
+          redirectUrl={
+            item.short_code
+              ? qrRedirectUrl(item.short_code)
+              : item.payload
+          }
+          error={statsError}
+        />
+      ) : null}
     </div>
   );
 }
