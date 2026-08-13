@@ -21,10 +21,7 @@ function add(
   whys[id] = [...(whys[id] ?? []), reason];
 }
 
-/**
- * Pure rule engine — deterministic recommendations from answers.
- * Swap or augment via AssistantProvider without changing UI.
- */
+/** Deterministic recommendations from the assistant answers. */
 export function runRuleEngine(answers: AssistantAnswers): QrRecommendation[] {
   const scores: ScoreMap = {};
   const whys: WhyMap = {};

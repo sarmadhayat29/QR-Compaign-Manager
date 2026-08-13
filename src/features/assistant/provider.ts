@@ -2,7 +2,6 @@ import { QUESTIONS, QUESTION_ORDER } from "./catalog";
 import { runRuleEngine } from "./rule-engine";
 import type {
   AssistantAnswers,
-  AssistantProvider,
   AssistantQuestion,
   AssistantTurn,
   ChatMessage,
@@ -66,11 +65,7 @@ function buildRecommendationsMessage(
   };
 }
 
-/**
- * Deterministic conversational provider.
- * Replace with an LLM provider that returns the same AssistantTurn shape.
- */
-export class RuleEngineAssistantProvider implements AssistantProvider {
+export class RuleEngineAssistantProvider {
   readonly id = "rules" as const;
 
   start(): AssistantTurn {
@@ -104,7 +99,7 @@ export class RuleEngineAssistantProvider implements AssistantProvider {
 
     const upcoming = nextQuestionId(nextAnswers);
     if (!upcoming) {
-      const recommendations = this.recommend(nextAnswers);
+      const recommendations = runRuleEngine(nextAnswers);
       messages.push(buildRecommendationsMessage(recommendations));
       return {
         messages,
@@ -136,19 +131,4 @@ export class RuleEngineAssistantProvider implements AssistantProvider {
       done: false,
     };
   }
-
-  recommend(answers: AssistantAnswers): QrRecommendation[] {
-    return runRuleEngine(answers);
-  }
-}
-
-/** Factory — swap implementation when LLM lands without touching UI. */
-export function createAssistantProvider(
-  kind: "rules" | "llm" = "rules",
-): AssistantProvider {
-  if (kind === "llm") {
-    // Placeholder: fall back to rules until an LLM provider is implemented.
-    return new RuleEngineAssistantProvider();
-  }
-  return new RuleEngineAssistantProvider();
 }

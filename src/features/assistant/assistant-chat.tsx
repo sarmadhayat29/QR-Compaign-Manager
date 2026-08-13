@@ -10,7 +10,7 @@ import {
   templateHref,
 } from "@/features/generator/marketplace";
 import { QR_CONTENT_TYPE_LABELS } from "@/features/generator/types";
-import { createAssistantProvider } from "./provider";
+import { RuleEngineAssistantProvider } from "./provider";
 import type {
   AssistantAnswers,
   AssistantQuestion,
@@ -19,25 +19,28 @@ import type {
 } from "./types";
 import { cn } from "@/lib/utils";
 
-const provider = createAssistantProvider("rules");
+const provider = new RuleEngineAssistantProvider();
 
 export function AssistantChat({ className }: { className?: string }) {
   const router = useRouter();
+  const [seed] = useState(() => provider.start());
   const [answers, setAnswers] = useState<AssistantAnswers>({});
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [question, setQuestion] = useState<AssistantQuestion | null>(null);
-  const [recommendations, setRecommendations] = useState<QrRecommendation[]>(
-    [],
+  const [messages, setMessages] = useState<ChatMessage[]>(seed.messages);
+  const [question, setQuestion] = useState<AssistantQuestion | null>(
+    seed.nextQuestion,
   );
-  const [done, setDone] = useState(false);
+  const [recommendations, setRecommendations] = useState<QrRecommendation[]>(
+    seed.recommendations,
+  );
+  const [done, setDone] = useState(seed.done);
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   function applyRecommendation(rec: QrRecommendation) {
     router.push(templateHref(rec.templateId ?? CUSTOM_TEMPLATE_ID, rec.contentType));
   }
 
-  async function bootstrap() {
-    const turn = await Promise.resolve(provider.start());
+  function bootstrap() {
+    const turn = provider.start();
     setAnswers({});
     setMessages(turn.messages);
     setQuestion(turn.nextQuestion);
@@ -46,21 +49,14 @@ export function AssistantChat({ className }: { className?: string }) {
   }
 
   useEffect(() => {
-    void bootstrap();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once
-  }, []);
-
-  useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages, question, recommendations]);
 
-  async function onPick(optionId: string) {
+  function onPick(optionId: string) {
     if (!question || done) return;
-    const turn = await Promise.resolve(
-      provider.answer(answers, question.id, optionId),
-    );
+    const turn = provider.answer(answers, question.id, optionId);
     setAnswers((prev) => ({ ...prev, [question.id]: optionId }));
     setMessages((prev) => [...prev, ...turn.messages]);
     setQuestion(turn.nextQuestion);

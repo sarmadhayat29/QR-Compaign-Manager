@@ -115,24 +115,6 @@ export interface AssistantTurn {
   done: boolean;
 }
 
-/**
- * Provider interface — RuleEngine today, LLM later.
- * Keep all UI talking to this contract only.
- */
-export interface AssistantProvider {
-  readonly id: "rules" | "llm";
-  /** Initial greeting + first question */
-  start(): AssistantTurn | Promise<AssistantTurn>;
-  /** Apply an answer and get the next turn */
-  answer(
-    answers: AssistantAnswers,
-    questionId: QuestionId,
-    optionId: string,
-  ): AssistantTurn | Promise<AssistantTurn>;
-  /** Re-run recommendations for current answers (e.g. after LLM upgrade) */
-  recommend(answers: AssistantAnswers): QrRecommendation[] | Promise<QrRecommendation[]>;
-}
-
 export function createMessageId(prefix = "m"): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
