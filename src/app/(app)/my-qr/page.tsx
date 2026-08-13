@@ -28,7 +28,7 @@ export default async function MyQrPage() {
   return (
     <LibraryManager
       title="My QR Codes"
-      description="Search, filter, organize, and bulk-manage every code saved to your account."
+      description="Preview, download, track, and edit each saved QR. Dynamic codes can change destination; static codes cannot."
       preset="all"
       initialItems={items.ok ? items.data : []}
       folders={folders.ok ? folders.data : []}

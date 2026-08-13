@@ -11,6 +11,7 @@ import {
 import { getOptionalWorkspace } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
 import { CAMPAIGN_MANAGER_ENABLED } from "@/lib/features";
+import { qrDestinationLabel } from "@/features/library/qr-download";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,12 @@ function activityCopy(action: string, label: string | null) {
       return `Updated tags on ${name}`;
     case "updated":
       return `Updated ${name}`;
+    case "destination_updated":
+      return `Updated destination for ${name}`;
+    case "activated":
+      return `Activated ${name}`;
+    case "deactivated":
+      return `Paused ${name}`;
     default:
       return `${action} · ${name}`;
   }
@@ -59,12 +66,17 @@ export default async function DashboardOverviewPage() {
       ? await getOptionalWorkspace()
       : null;
 
-  const recentResult = configured
-    ? await listSavedQrCodesAction({ limit: 6, archived: "active" })
+  const libraryResult = configured
+    ? await listSavedQrCodesAction({ limit: 50, archived: "active" })
     : { ok: true as const, data: [] };
   const activityResult = configured
     ? await listActivityAction(12)
     : { ok: true as const, data: [] };
+
+  const recentItems = libraryResult.ok ? libraryResult.data.slice(0, 6) : [];
+  const dynamicItems = libraryResult.ok
+    ? libraryResult.data.filter((item) => item.qr_kind === "dynamic").slice(0, 8)
+    : [];
 
   if (configured) {
     const overview = await getLibraryOverviewAction();
@@ -114,6 +126,84 @@ export default async function DashboardOverviewPage() {
         <StatCard label="Archived" value={String(stats.archived)} />
       </div>
 
+      <section className="space-y-3">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-lg font-semibold tracking-tight">
+              Dynamic QR codes
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Status, scans, and tracking for codes with a Vyru redirect link.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={<Link href="/template/custom" />}
+          >
+            Create QR
+          </Button>
+        </div>
+        {dynamicItems.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+            No dynamic QR codes yet. Create a URL QR and choose Dynamic to
+            track scans.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border rounded-xl border border-border">
+            {dynamicItems.map((item) => (
+              <li
+                key={item.id}
+                className="flex min-w-0 flex-wrap items-center gap-3 px-4 py-3"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {item.label}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                    {item.is_active ? "Active" : "Paused"} · {item.total_scans}{" "}
+                    scan{item.total_scans === 1 ? "" : "s"} ·{" "}
+                    {item.last_scanned_at
+                      ? `Last ${new Date(item.last_scanned_at).toLocaleDateString()}`
+                      : "No scans yet"}
+                  </span>
+                  <span className="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground">
+                    {qrDestinationLabel(item)}
+                  </span>
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href={`/my-qr/${item.id}`} />}
+                  >
+                    Preview
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href={`/my-qr/${item.id}#analytics`} />}
+                  >
+                    Track
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href={`/my-qr/${item.id}#edit-destination`} />}
+                  >
+                    Edit
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <section className="space-y-4">
           <div className="flex items-end justify-between gap-3">
@@ -134,20 +224,20 @@ export default async function DashboardOverviewPage() {
               View all
             </Button>
           </div>
-          {recentResult.ok && recentResult.data.length > 0 ? (
+          {recentItems.length > 0 ? (
             <ul className="divide-y divide-border rounded-xl border border-border">
-              {recentResult.data.map((item) => (
+              {recentItems.map((item) => (
                 <li key={item.id}>
                   <Link
                     href={`/my-qr/${item.id}`}
-                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
+                    className="flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
                   >
                     <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-white dark:bg-zinc-50">
                       {item.preview_data_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={item.preview_data_url}
-                          alt=""
+                          alt={`QR preview for ${item.label}`}
                           className="size-full object-contain p-1"
                         />
                       ) : null}
@@ -157,6 +247,7 @@ export default async function DashboardOverviewPage() {
                         {item.label}
                       </span>
                       <span className="block truncate text-xs text-muted-foreground">
+                        {item.qr_kind === "dynamic" ? "Dynamic" : "Static"} ·{" "}
                         {item.content_type.toUpperCase()} ·{" "}
                         {new Date(item.updated_at).toLocaleDateString()}
                       </span>
@@ -187,13 +278,13 @@ export default async function DashboardOverviewPage() {
               {activityResult.data.map((row) => (
                 <li
                   key={row.id}
-                  className="flex items-start justify-between gap-3 rounded-lg px-2 py-2 text-sm"
+                  className="flex min-w-0 items-start justify-between gap-3 rounded-lg px-2 py-2 text-sm"
                 >
                   <span className="min-w-0 text-pretty">
                     {activityCopy(row.action, row.label)}
                   </span>
-                  <time className="shrink-0 text-[11px] text-muted-foreground">
-                    {new Date(row.created_at).toLocaleString()}
+                  <time className="shrink-0 text-[11px] text-muted-foreground whitespace-nowrap">
+                    {new Date(row.created_at).toLocaleDateString()}
                   </time>
                 </li>
               ))}

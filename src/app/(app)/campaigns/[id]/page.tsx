@@ -27,7 +27,7 @@ import { SmartRecommendationsPanel } from "@/features/analytics/recommendation-p
 import { generateCampaignRecommendations } from "@/features/analytics/recommendations";
 import { RunHealthCheckButton } from "@/features/health/run-health-button";
 import { CAMPAIGN_STATUS_LABELS } from "@/lib/constants";
-import { campaignRedirectUrl } from "@/lib/qr";
+import { qrRedirectUrl } from "@/lib/qr";
 import { requireWorkspace } from "@/lib/workspace";
 
 export const dynamic = "force-dynamic";
@@ -179,7 +179,7 @@ export default async function CampaignDetailPage({
                 <p className="text-muted-foreground">
                   Public redirect:{" "}
                   <span className="font-mono text-foreground">
-                    {campaignRedirectUrl(campaign.short_code)}
+                    {qrRedirectUrl(campaign.short_code)}
                   </span>
                 </p>
                 <p className="text-muted-foreground">

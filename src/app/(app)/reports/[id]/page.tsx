@@ -8,7 +8,7 @@ import { ReportDocument } from "@/features/reports/report-document";
 import { ShareControls } from "@/features/reports/share-controls";
 import { DeleteReportButton } from "@/features/reports/delete-report-button";
 import { requireWorkspace } from "@/lib/workspace";
-import { getEnv } from "@/lib/env";
+import { getPublicAppUrl } from "@/lib/env";
 import type { InsightRecommendation } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export default async function ReportDetailPage({
     report.clients && !Array.isArray(report.clients)
       ? report.clients.name
       : null;
-  const appUrl = getEnv().NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const appUrl = getPublicAppUrl();
   const shares = (report.report_shares ?? []).filter(Boolean);
 
   return (
