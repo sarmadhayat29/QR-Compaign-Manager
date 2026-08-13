@@ -17,7 +17,9 @@ export function PageHeader({ title, description, actions, className }: PageHeade
           <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      ) : null}
     </div>
   );
 }
@@ -55,7 +57,7 @@ export function StatCard({ label, value, hint, tone = "default" }: StatCardProps
         <CardDescription>{label}</CardDescription>
         <CardTitle
           className={cn(
-            "text-2xl tabular-nums",
+            "text-lg leading-tight break-words sm:text-2xl tabular-nums",
             tone === "warning" && "text-amber-600 dark:text-amber-400",
             tone === "critical" && "text-destructive",
             tone === "positive" && "text-emerald-600 dark:text-emerald-400",

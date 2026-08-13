@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import { getPublicAppUrl } from "@/lib/env";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -22,10 +23,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(
-  /\/$/,
-  "",
-);
+const appUrl = getPublicAppUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
