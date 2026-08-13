@@ -24,6 +24,7 @@ supabase/migrations/007_user_qr_library.sql
 supabase/migrations/008_library_management.sql
 supabase/migrations/009_schema_hardening.sql
 supabase/migrations/010_consolidated_schema_sync.sql
+supabase/migrations/011_dynamic_library_qr.sql
 ```
 
 If the database was created before the personal library (007/008) and you see
@@ -53,6 +54,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...
 CRON_SECRET=long-random-string
 ```
+
+`NEXT_PUBLIC_*` values are inlined at **build** time. If they are missing during deploy, `/r/` returns `{"error":"Not configured"}`, sitemap/Open Graph URLs become `http://localhost:3000`, and auth/library features stay off even if you add the keys later — redeploy after setting them.
 
 3. Deploy. Confirm:
    - `/` marketing page loads

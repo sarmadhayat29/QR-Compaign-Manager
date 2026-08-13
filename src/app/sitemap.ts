@@ -1,10 +1,8 @@
 import type { MetadataRoute } from "next";
+import { getPublicAppUrl } from "@/lib/env";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(
-    /\/$/,
-    "",
-  );
+  const base = getPublicAppUrl();
   return [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/login`, changeFrequency: "monthly", priority: 0.3 },
