@@ -11,12 +11,18 @@ export function getClientIp(request: Request): string | null {
 /** Free geo from platform headers (Vercel / Cloudflare). No paid geo API. */
 export function getGeoFromHeaders(request: Request): {
   country: string | null;
+  region: string | null;
   city: string | null;
 } {
   const country =
     request.headers.get("x-vercel-ip-country") ||
     request.headers.get("cf-ipcountry") ||
     request.headers.get("x-country-code") ||
+    null;
+
+  const region =
+    request.headers.get("x-vercel-ip-country-region") ||
+    request.headers.get("x-vercel-ip-region") ||
     null;
 
   const city =
@@ -29,6 +35,7 @@ export function getGeoFromHeaders(request: Request): {
 
   return {
     country: normalizedCountry,
+    region: region && region !== "XX" ? decodeURIComponent(region) : null,
     city: city ? decodeURIComponent(city) : null,
   };
 }
@@ -59,13 +66,29 @@ export function detectDevice(ua: string): {
   return { device_type, os, browser };
 }
 
+/**
+ * Approximate unique-scanner key for product analytics — not identity.
+ *
+ * Same QR/campaign + IP + user-agent → same hash. Limitations:
+ * - Shared NAT / VPN / office networks collapse many people into one "unique"
+ * - The same person on a new device or browser counts as a new unique
+ * - Raw IP is hashed with the QR id and never stored
+ */
 export function visitorHash(
   ip: string | null,
   ua: string | null,
-  campaignId: string,
+  scopeId: string,
 ): string {
   return createHash("sha256")
-    .update(`${campaignId}|${ip ?? ""}|${ua ?? ""}`)
+    .update(`${scopeId}|${ip ?? ""}|${ua ?? ""}`)
     .digest("hex")
     .slice(0, 32);
+}
+
+/** Link-preview crawlers that would inflate scan counts without a real open. */
+export function isAutomatedScanner(ua: string | null): boolean {
+  if (!ua) return false;
+  return /googlebot|bingbot|bingpreview|yandexbot|baiduspider|applebot|petalbot|semrushbot|ahrefsbot|facebookexternalhit|facebot|twitterbot|slackbot|telegrambot|discordbot|linkedinbot|skypeuripreview|embedly|iframely|pinterest|whatsapp|headlesschrome|lighthouse|phantomjs/i.test(
+    ua,
+  );
 }

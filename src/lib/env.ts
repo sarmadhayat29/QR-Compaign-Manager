@@ -37,6 +37,25 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
+/**
+ * Canonical public origin for QR redirect URLs, sitemap, and Open Graph.
+ * Prefers NEXT_PUBLIC_APP_URL; on Vercel, falls back to the production domain
+ * instead of encoding http://localhost:3000 into live pages and QR images.
+ */
+export function getPublicAppUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
+  if (explicit) return explicit;
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL?.replace(/\/$/, "");
+  if (production) {
+    return production.startsWith("http") ? production : `https://${production}`;
+  }
+  const deployment = process.env.VERCEL_URL?.replace(/\/$/, "");
+  if (deployment) {
+    return deployment.startsWith("http") ? deployment : `https://${deployment}`;
+  }
+  return "http://localhost:3000";
+}
+
 export function requireSupabasePublicEnv() {
   const env = getEnv();
   if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {

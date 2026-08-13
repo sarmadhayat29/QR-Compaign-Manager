@@ -8,15 +8,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
-    coverage: {
-      reporter: ["text", "html"],
-      include: [
-        "src/lib/**/*.ts",
-        "src/features/generator/**/*.ts",
-        "src/features/insights/**/*.ts",
-        "src/features/health/checker.ts",
-      ],
-    },
   },
   resolve: {
     alias: {
